@@ -1,0 +1,2 @@
+import { JwtPayload } from '../jwt/jwt-payload.interface';
+export declare const CurrentUser: (...dataOrPipes: (import("@nestjs/common", { with: { "resolution-mode": "import" } }).PipeTransform<any, any> | import("@nestjs/common", { with: { "resolution-mode": "import" } }).Type<import("@nestjs/common", { with: { "resolution-mode": "import" } }).PipeTransform<any, any>> | import("@nestjs/common", { with: { "resolution-mode": "import" } }).ParameterDecoratorOptions | keyof JwtPayload | undefined)[]) => ParameterDecorator;

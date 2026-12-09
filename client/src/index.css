@@ -1,0 +1,83 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Base neutra lavanda */
+    --background: 260 100% 99%;            /* #faf8ff */
+    --foreground: 253 19% 12%;             /* #1a1823 */
+    --card: 0 0% 100%;
+    --card-foreground: 253 19% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 253 19% 12%;
+
+    /* Primario violeta */
+    --primary: 249 62% 60%;                /* #6b5bd9 */
+    --primary-foreground: 0 0% 100%;
+
+    /* Secundario periwinkle */
+    --secondary: 213 41% 90%;              /* #dbe4f0 */
+    --secondary-foreground: 220 29% 25%;   /* #2d3a52 */
+
+    /* Muted lavanda suave */
+    --muted: 258 50% 96%;                  /* #f3f0fa */
+    --muted-foreground: 253 10% 45%;       /* #6b6480 */
+
+    /* Acento rosa polvoriento */
+    --accent: 335 58% 90%;                 /* #f5d9e5 */
+    --accent-foreground: 333 33% 27%;      /* #5c2f47 */
+
+    /* Destructive */
+    --destructive: 358 76% 59%;
+    --destructive-foreground: 0 0% 100%;
+
+    /* Bordes y foco */
+    --border: 256 32% 90%;                 /* #e2deef */
+    --input: 256 32% 90%;
+    --ring: 249 62% 60%;
+
+    --radius: 0.625rem;
+  }
+
+  .dark {
+    --background: 253 19% 8%;
+    --foreground: 260 30% 95%;
+    --card: 253 19% 11%;
+    --card-foreground: 260 30% 95%;
+    --popover: 253 19% 11%;
+    --popover-foreground: 260 30% 95%;
+    --primary: 249 70% 70%;
+    --primary-foreground: 253 19% 12%;
+    --secondary: 220 20% 22%;
+    --secondary-foreground: 213 41% 90%;
+    --muted: 253 15% 18%;
+    --muted-foreground: 253 10% 65%;
+    --accent: 333 30% 25%;
+    --accent-foreground: 335 58% 90%;
+    --destructive: 358 70% 55%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 253 15% 22%;
+    --input: 253 15% 22%;
+    --ring: 249 70% 70%;
+  }
+}
+
+@layer base {
+  * { @apply border-border; }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  h1, h2, h3, h4 { @apply tracking-tight; }
+  .font-serif-content { @apply font-serif; }
+}
+
+@layer utilities {
+  .line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+}
