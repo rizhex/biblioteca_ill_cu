@@ -234,15 +234,25 @@ export class LexiconQueryService {
       manuallyEdited: !!entry.manuallyEdited,
     };
   }
-
   async search(q: string, limit = 20): Promise<SearchResultDto[]> {
     if (!q || !q.trim()) return [];
     const trimmed = q.trim();
     const rows: any[] = await this.dataSource.query(
       `SELECT h.id AS "headwordId", h.entry_id AS "entryId",
               h.display_form AS "displayForm",
-              similarity(h.display_form, $1)::float AS similarity
+              similarity(h.display_form, $1)::float AS similarity,
+              le.parent_id AS "parentId",
+              (SELECT string_agg(h2.display_form, ', ' ORDER BY h2.position)
+                 FROM headwords h2 WHERE h2.entry_id = le.parent_id) AS "parentHeadword",
+              ds.id AS "sourceId",
+              ds.title AS "sourceTitle",
+              ds.file_name AS "sourceFileName",
+              (SELECT s.definition_text FROM senses s
+                WHERE s.entry_id = le.id
+                ORDER BY s.sense_number LIMIT 1) AS "definitionPreview"
          FROM headwords h
+         JOIN lexical_entries le ON le.id = h.entry_id
+         JOIN dictionary_sources ds ON ds.id = le.source_id
         WHERE h.display_form % $1 OR h.display_form ILIKE '%' || $1 || '%'
         ORDER BY similarity(h.display_form, $1) DESC, h.display_form ASC
         LIMIT $2`,
@@ -253,6 +263,12 @@ export class LexiconQueryService {
       entryId: r.entryId,
       displayForm: r.displayForm,
       similarity: Number(r.similarity),
+      parentId: r.parentId,
+      parentHeadword: r.parentHeadword,
+      sourceId: r.sourceId,
+      sourceTitle: r.sourceTitle,
+      sourceFileName: r.sourceFileName,
+      definitionPreview: r.definitionPreview,
     }));
   }
 

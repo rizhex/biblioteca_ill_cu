@@ -87,4 +87,10 @@ export interface SearchResultDto {
   entryId: string;
   displayForm: string;
   similarity: number;
+  parentId: string | null;
+  parentHeadword: string | null;
+  sourceId: string;
+  sourceTitle: string | null;
+  sourceFileName: string | null;
+  definitionPreview: string | null;
 }

@@ -1,5 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom';
-import { Search as SearchIcon } from 'lucide-react';
+import { CornerDownRight, Search as SearchIcon } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { useSearch } from '@/features/lexicon/hooks';
 
@@ -16,6 +16,8 @@ export function SearchPage() {
     if (draft.trim()) p.set('q', draft.trim());
     setParams(p);
   }
+
+  const dictionariesFound = new Set(results.map((r) => r.sourceId)).size;
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -64,25 +66,65 @@ export function SearchPage() {
       )}
 
       {results.length > 0 && (
-        <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
-          {results.map((r) => (
-            <li key={r.headwordId}>
-              <Link
-                to={`/entries/${r.entryId}`}
-                className="flex items-center justify-between px-5 py-3 transition hover:bg-muted/50"
-              >
-                <span className="font-serif text-lg">{r.displayForm}</span>
-                <span className="text-xs text-muted-foreground">
-                  similitud {(r.similarity * 100).toFixed(0)}%
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+        <>
+          <p className="text-xs text-muted-foreground">
+            {results.length} {results.length === 1 ? 'resultado' : 'resultados'}
+            {dictionariesFound > 1 && (
+              <> en <strong>{dictionariesFound}</strong> diccionarios</>
+            )}
+            {isFetching && <span className="ml-2 opacity-60">· actualizando…</span>}
+          </p>
 
-      {isFetching && !isLoading && (
-        <div className="text-xs text-muted-foreground">Actualizando…</div>
+          <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-card">
+            {results.map((r) => (
+              <li key={r.headwordId}>
+                <Link
+                  to={`/entries/${r.entryId}`}
+                  className="block px-5 py-4 transition hover:bg-muted/50"
+                >
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-serif text-lg font-medium">{r.displayForm}</span>
+                        {r.parentHeadword && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
+                            <CornerDownRight size={10} /> sub-entrada
+                          </span>
+                        )}
+                      </div>
+
+                      {r.parentHeadword && (
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          Sub-entrada de: <span className="font-serif">{r.parentHeadword}</span>
+                        </p>
+                      )}
+
+                      {r.definitionPreview && (
+                        <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
+                          {r.definitionPreview}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="flex flex-col items-end gap-1 shrink-0 text-right">
+                      <Link
+                        to={`/sources/${r.sourceId}`}
+                        onClick={(e) => e.stopPropagation()}
+                        className="rounded-full bg-secondary px-2.5 py-0.5 text-[10px] font-medium text-secondary-foreground hover:bg-secondary/80"
+                        title="Ver diccionario"
+                      >
+                        {r.sourceTitle ?? r.sourceFileName ?? 'diccionario'}
+                      </Link>
+                      <span className="text-[10px] text-muted-foreground">
+                        {(r.similarity * 100).toFixed(0)}%
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </div>
   );
