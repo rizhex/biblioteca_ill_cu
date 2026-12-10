@@ -1,16 +1,17 @@
 import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import {
   AlertTriangle, CornerDownRight, Loader2, Plus, Save, Trash2, X,
 } from 'lucide-react';
-import { Button, Card, Field, Input, Select, Textarea } from '@/components/ui/primitives';
+import { Button, Card, Field, Input, Textarea } from '@/components/ui/primitives';
 import {
   useCreateCrossReference, useCreateHeadword, useCreateSense,
   useDeleteCrossReference, useDeleteEntry, useDeleteHeadword, useDeleteSense,
   useEntry, useSource, useUpdateEntry, useUpdateHeadword, useUpdateSense,
 } from '@/features/lexicon/hooks';
 import { useAuthStore } from '@/stores/auth.store';
-import type { CreateSenseDto, HeadwordDto, SenseDto } from '@/features/lexicon/types';
+import type { HeadwordDto, SenseDto } from '@/features/lexicon/types';
+import type { CreateSenseDto } from '@/features/lexicon/api';
 
 export function EntryEditPage() {
   const { id } = useParams<{ id: string }>();

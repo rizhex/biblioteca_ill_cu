@@ -3,13 +3,14 @@ import { useAuthStore } from '@/stores/auth.store';
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000/api';
 
 export class ApiError extends Error {
-  constructor(
-    public status: number,
-    public body: unknown,
-    message: string,
-  ) {
+  status: number;
+  body: unknown;
+
+  constructor(status: number, body: unknown, message: string) {
     super(message);
-    this.name = 'ApiError';
+    this.name = "ApiError";
+    this.status = status;
+    this.body = body;
   }
 }
 
