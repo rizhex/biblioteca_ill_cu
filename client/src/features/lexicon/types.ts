@@ -30,6 +30,7 @@ export interface EntryListItem {
   senseCount: number;
   manuallyEdited: boolean;
   childrenCount: number;
+  definitionPreview: string | null;
 }
 
 export interface PaginatedEntries {

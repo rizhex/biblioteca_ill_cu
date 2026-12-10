@@ -114,7 +114,10 @@ export class LexiconQueryService {
               e.parent_id AS "parentId",
               COALESCE(array_agg(DISTINCT h.display_form) FILTER (WHERE h.id IS NOT NULL), '{}') AS headwords,
               COUNT(DISTINCT s.id) AS "senseCount",
-              (SELECT COUNT(*) FROM lexical_entries c WHERE c.parent_id = e.id)::int AS "childrenCount"
+              (SELECT COUNT(*) FROM lexical_entries c WHERE c.parent_id = e.id)::int AS "childrenCount",
+              (SELECT s2.definition_text FROM senses s2
+                WHERE s2.entry_id = e.id
+                ORDER BY s2.sense_number LIMIT 1) AS "definitionPreview"
          FROM lexical_entries e
          LEFT JOIN headwords h ON h.entry_id = e.id
          LEFT JOIN senses s ON s.entry_id = e.id
@@ -135,6 +138,7 @@ export class LexiconQueryService {
         senseCount: Number(r.senseCount),
         manuallyEdited: !!r.manuallyEdited,
         childrenCount: Number(r.childrenCount ?? 0),
+        definitionPreview: r.definitionPreview ?? null,
       })) satisfies EntryListItemDto[],
       total,
       page,

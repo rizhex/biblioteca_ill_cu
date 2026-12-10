@@ -113,36 +113,44 @@ export function SourceDetailPage() {
                   <li key={e.id}>
                     <Link
                       to={`/entries/${e.id}`}
-                      className="flex items-center gap-3 px-5 py-3 transition hover:bg-muted/50"
+                      className="block px-5 py-3 transition hover:bg-muted/50"
                     >
-                      <span className="font-serif text-lg font-medium shrink-0">
-                        {e.headwords.join(', ') || <em className="text-muted-foreground">—</em>}
-                      </span>
-
-                      {e.parentId && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
-                          <CornerDownRight size={10} />
-                          sub-entrada
+                      <div className="flex items-center gap-3">
+                        <span className="font-serif text-lg font-medium shrink-0">
+                          {e.headwords.join(', ') || <em className="text-muted-foreground">—</em>}
                         </span>
-                      )}
 
-                      <span className="text-xs text-muted-foreground">
-                        {e.senseCount} {e.senseCount === 1 ? 'acepción' : 'acepciones'}
-                      </span>
+                        {e.parentId && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
+                            <CornerDownRight size={10} />
+                            sub-entrada
+                          </span>
+                        )}
 
-                      {e.manuallyEdited && (
-                        <span className="rounded-full bg-edit-bg px-2 py-0.5 text-[10px] font-medium text-edit-fg">
-                          editada
+                        <span className="text-xs text-muted-foreground">
+                          {e.senseCount} {e.senseCount === 1 ? 'acepción' : 'acepciones'}
                         </span>
-                      )}
 
-                      {e.childrenCount > 0 && (
-                        <span className="rounded-full bg-primary/5 px-2 py-0.5 text-[10px] font-medium text-primary">
-                          {e.childrenCount} sub-entrada{e.childrenCount === 1 ? '' : 's'}
-                        </span>
-                      )}
+                        {e.manuallyEdited && (
+                          <span className="rounded-full bg-edit-bg px-2 py-0.5 text-[10px] font-medium text-edit-fg">
+                            editada
+                          </span>
+                        )}
 
-                      <ChevronRight size={14} className="ml-auto text-muted-foreground shrink-0" />
+                        {e.childrenCount > 0 && (
+                          <span className="rounded-full bg-primary/5 px-2 py-0.5 text-[10px] font-medium text-primary">
+                            {e.childrenCount} sub-entrada{e.childrenCount === 1 ? '' : 's'}
+                          </span>
+                        )}
+
+                        <ChevronRight size={14} className="ml-auto text-muted-foreground shrink-0" />
+                      </div>
+
+                      {e.definitionPreview && (
+                        <p className="mt-1 line-clamp-1 text-sm text-muted-foreground">
+                          {e.definitionPreview}
+                        </p>
+                      )}
                     </Link>
                   </li>
                 ))}
