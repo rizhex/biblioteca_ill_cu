@@ -1,6 +1,8 @@
-import { Controller, Get, Param, ParseUUIDPipe, Query } from '@nestjs/common';
+import { Controller, Get, Param, ParseUUIDPipe, Query, Res } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import type { Response } from 'express';
 import { LexiconQueryService } from './application/services/lexicon-query.service';
+import { LexiconPdfService } from './application/services/lexicon-pdf.service';
 import { PaginationQueryDto, SearchQueryDto } from './application/dto/query.dto';
 import {
   EntryDetailDto, PaginatedEntriesDto, SearchResultDto,
@@ -11,7 +13,10 @@ import { Public } from '../auth/infrastructure/decorators/public.decorator';
 @ApiTags('lexicon (public)')
 @Controller('lexicon')
 export class LexiconController {
-  constructor(private readonly queryService: LexiconQueryService) {}
+  constructor(
+    private readonly queryService: LexiconQueryService,
+    private readonly pdfService: LexiconPdfService,
+  ) {}
 
   @Public() @Get('sources')
   @ApiOperation({ summary: 'Lista de diccionarios' })
@@ -32,6 +37,25 @@ export class LexiconController {
     @Query() q: PaginationQueryDto,
   ): Promise<PaginatedEntriesDto> {
     return this.queryService.listEntries(id, q.page ?? 1, q.limit ?? 50, q.q);
+  }
+
+  @Public() @Get('sources/:id/export.pdf')
+  @ApiOperation({ summary: 'Descarga el diccionario completo en PDF' })
+  async exportPdf(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Res() res: Response,
+  ): Promise<void> {
+    const { buffer, filename } = await this.pdfService.generate(id);
+    const encoded = encodeURIComponent(filename);
+    res
+      .status(200)
+      .setHeader('Content-Type', 'application/pdf')
+      .setHeader(
+        'Content-Disposition',
+        `attachment; filename="${filename}"; filename*=UTF-8''${encoded}`,
+      )
+      .setHeader('Content-Length', String(buffer.length))
+      .send(buffer);
   }
 
   @Public() @Get('entries/:id')

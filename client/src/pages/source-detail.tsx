@@ -1,10 +1,13 @@
+import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
-  ChevronLeft, ChevronRight, CornerDownRight, Download, Pencil, Plus, ScrollText,
+  ChevronLeft, ChevronRight, CornerDownRight, Download, FileText,
+  Pencil, Plus, ScrollText,
 } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { useEntries, useExportSource, useSource } from '@/features/lexicon/hooks';
 import { useAuthStore } from '@/stores/auth.store';
+import { toast } from 'sonner';
 
 export function SourceDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -18,6 +21,28 @@ export function SourceDetailPage() {
     page, limit: 50, q: q || undefined,
   });
   const exp = useExportSource();
+
+  const [pdfLoading, setPdfLoading] = useState(false);
+  async function downloadPdf() {
+    setPdfLoading(true);
+    try {
+      const res = await fetch(`/api/lexicon/sources/${id}/export.pdf`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      toast.error('No se pudo generar el PDF');
+    } finally {
+      setPdfLoading(false);
+    }
+  }
 
   function setPage(next: number) {
     const p = new URLSearchParams(params);
@@ -61,6 +86,9 @@ export function SourceDetailPage() {
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => exp.mutate(id!)} disabled={exp.isPending}>
               <Download size={14} /> Exportar
+            </Button>
+            <Button variant="outline" size="sm" onClick={downloadPdf} disabled={pdfLoading}>
+              <FileText size={14} /> {pdfLoading ? 'Generando…' : 'PDF'}
             </Button>
             {canEdit && (
               <>

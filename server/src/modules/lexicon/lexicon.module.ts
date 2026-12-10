@@ -12,6 +12,7 @@ import { UserEntity } from '../auth/infrastructure/persistence/typeorm/entities/
 import { XdxfParserService } from './infrastructure/parsing/xdxf-parser.service';
 import { LexiconImportService } from './application/services/lexicon-import.service';
 import { LexiconQueryService } from './application/services/lexicon-query.service';
+import { LexiconPdfService } from './application/services/lexicon-pdf.service';
 import { LexiconAdminService } from './application/services/lexicon-admin.service';
 import { LexiconWriteService } from './application/services/lexicon-write.service';
 import { LexiconExportService } from './application/services/lexicon-export.service';
@@ -40,6 +41,7 @@ import { LexiconAdminController } from './lexicon-admin.controller';
     XdxfParserService,
     LexiconImportService,
     LexiconQueryService,
+    LexiconPdfService,
     LexiconAdminService,
     LexiconWriteService,
     LexiconExportService,
