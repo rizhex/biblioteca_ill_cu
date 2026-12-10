@@ -81,3 +81,12 @@ export function useToggleUserActive() {
     onError: (e) => toast.error((e as { message?: string }).message ?? 'Error'),
   });
 }
+
+export function useChangePassword() {
+  return useMutation({
+    mutationFn: ({ currentPassword, newPassword }: { currentPassword: string; newPassword: string }) =>
+      authApi.changePassword(currentPassword, newPassword),
+    onSuccess: () => toast.success('Contraseña actualizada'),
+    onError: (e) => toast.error((e as { message?: string }).message ?? 'Error al cambiar contraseña'),
+  });
+}

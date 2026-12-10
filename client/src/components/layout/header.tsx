@@ -51,13 +51,17 @@ export function Header() {
         <div className="ml-auto flex items-center gap-2">
           {user ? (
             <>
-              <div className="hidden md:flex items-center gap-2 rounded-md border border-border bg-card px-3 py-1.5 text-sm">
+              <Link
+                to="/account"
+                className="hidden md:flex items-center gap-2 rounded-md border border-border bg-card px-3 py-1.5 text-sm transition hover:bg-muted"
+                title="Mi cuenta"
+              >
                 <UserIcon size={14} className="text-muted-foreground" />
                 <span className="font-medium">{user.email}</span>
                 <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
                   {user.role}
                 </span>
-              </div>
+              </Link>
               <button
                 onClick={logout}
                 className="grid size-9 place-items-center rounded-md border border-border bg-card text-muted-foreground transition hover:bg-muted hover:text-foreground"

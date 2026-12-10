@@ -11,6 +11,7 @@ import { EntryEditPage } from '@/pages/entry-edit';
 import { NewEntryPage } from '@/pages/new-entry';
 import { SearchPage } from '@/pages/search';
 import { NotFoundPage } from '@/pages/not-found';
+import { AccountPage } from '@/pages/account';
 import { AdminPage } from '@/pages/admin';
 
 export const router = createBrowserRouter([
@@ -39,6 +40,7 @@ export const router = createBrowserRouter([
         path: 'my-dictionaries',
         element: <ProtectedRoute><SourcesPage mine /></ProtectedRoute>,
       },
+      { path: 'account', element: <ProtectedRoute><AccountPage /></ProtectedRoute> },
       {
         path: 'admin',
         element: <AdminRoute><AdminPage /></AdminRoute>,
