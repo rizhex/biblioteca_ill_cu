@@ -22,7 +22,7 @@ export class LexiconQueryService {
        LEFT JOIN headwords h ON h.entry_id = le.id
        LEFT JOIN senses s ON s.entry_id = le.id
        GROUP BY ds.id
-       ORDER BY ds.created_at DESC`,
+       ORDER BY COALESCE(ds.title, ds.file_name) ASC`,
     );
     return rows.map((r) => ({
       id: r.id,
