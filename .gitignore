@@ -22,3 +22,18 @@ lerna-debug.log*
 # temp directory
 .temp
 .tmp
+
+# Node / builds
+node_modules/
+dist/
+build/
+
+# Entorno (secretos)
+.env
+.env.*
+!.env.example
+.env.production
+
+# Sistema
+.DS_Store
+*.log
