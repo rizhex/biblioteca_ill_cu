@@ -18,7 +18,7 @@ export class DictionarySourceEntity implements DictionarySource {
   @Column({ name: 'publishing_date', type: 'varchar', length: 50, nullable: true }) publishingDate: string | null;
   @Column({ name: 'dict_edition', type: 'varchar', length: 100, nullable: true }) dictEdition: string | null;
   @Column({ name: 'dict_src_url', type: 'varchar', length: 500, nullable: true }) dictSrcUrl: string | null;
-  @Column({ name: 'geo_iso', type: 'varchar', length: 10, nullable: true }) geoIso: string | null;
+  @Column({ name: 'geo_iso', type: 'varchar', length: 100, nullable: true }) geoIso: string | null;
   @Column({ type: 'text', nullable: true }) remarks: string | null;
   @Column({ name: 'project_name', type: 'varchar', length: 255, nullable: true }) projectName: string | null;
   @Column({ name: 'transcription_author', type: 'varchar', length: 255, nullable: true }) transcriptionAuthor: string | null;
