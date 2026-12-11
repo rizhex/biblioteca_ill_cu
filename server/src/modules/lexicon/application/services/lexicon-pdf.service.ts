@@ -94,7 +94,7 @@ export class LexiconPdfService {
   async generate(sourceId: string): Promise<PdfResult> {
     // ---------- 1. Source ----------
     const [source] = (await this.dataSource.query(
-      `SELECT id, title, full_title, file_name, publisher,
+      `SELECT id, title, "fullTitle", file_name, publisher,
               publishing_place, publishing_date, geo_iso
          FROM dictionary_sources WHERE id = $1`,
       [sourceId],
