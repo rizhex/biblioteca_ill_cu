@@ -1,8 +1,12 @@
-import { Controller, Get, Param, ParseUUIDPipe, Query, Res } from '@nestjs/common';
+import { Controller, Get, Param, ParseUUIDPipe, Post, Query, Res, Body } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { LexiconQueryService } from './application/services/lexicon-query.service';
 import { LexiconPdfService } from './application/services/lexicon-pdf.service';
+import { CatalogService } from './application/services/catalog.service';
+import { CatalogsResponseDto, CreateSemanticCategoryDto } from './application/dto/catalog.dto';
+import { Roles } from '../auth/infrastructure/decorators/roles.decorator';
+import { UserRole } from '../auth/infrastructure/persistence/typeorm/entities/user.model';
 import { PaginationQueryDto, SearchQueryDto } from './application/dto/query.dto';
 import {
   EntryDetailDto, PaginatedEntriesDto, SearchResultDto,
@@ -16,6 +20,7 @@ export class LexiconController {
   constructor(
     private readonly queryService: LexiconQueryService,
     private readonly pdfService: LexiconPdfService,
+    private readonly catalogs: CatalogService,
   ) {}
 
   @Public() @Get('sources')
@@ -56,6 +61,19 @@ export class LexiconController {
       )
       .setHeader('Content-Length', String(buffer.length))
       .send(buffer);
+  }
+
+  @Public() @Get('catalogs')
+  @ApiOperation({ summary: 'Listado de catálogos (gramatical, semántica, geográfica)' })
+  getCatalogs(): Promise<CatalogsResponseDto> {
+    return this.catalogs.listAll();
+  }
+
+  @Roles(UserRole.Admin)
+  @Post('catalogs/semantic')
+  @ApiOperation({ summary: 'Crear nueva categoría semántica (admin)' })
+  createSemantic(@Body() dto: CreateSemanticCategoryDto) {
+    return this.catalogs.createSemanticCategory(dto.code);
   }
 
   @Public() @Get('entries/:id')

@@ -283,3 +283,27 @@ export function useDeleteCrossReference(entryId: string) {
     onError: (e) => toast.error(errMsg(e, 'Error al eliminar referencia')),
   });
 }
+
+// ---- catálogos ----
+import { lexiconCatalogsApi, type CatalogsResponse } from './api';
+
+export function useCatalogs() {
+  return useQuery<CatalogsResponse>({
+    queryKey: ['lexicon', 'catalogs'],
+    queryFn: lexiconCatalogsApi.list,
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useCreateSemanticCategory() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (code: string) => lexiconCatalogsApi.createSemantic(code),
+    onSuccess: (created) => {
+      qc.invalidateQueries({ queryKey: ['lexicon', 'catalogs'] });
+      toast.success(`Categoría "${created.label}" añadida`);
+    },
+    onError: (e) =>
+      toast.error((e as { message?: string }).message ?? 'Error al crear categoría'),
+  });
+}

@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
-  AlertTriangle, CornerDownRight, Loader2, Plus, Save, Trash2, X,
+  AlertTriangle, Check, CornerDownRight, Loader2, Plus, Save, Trash2, X,
 } from 'lucide-react';
-import { Button, Card, Field, Input, Textarea } from '@/components/ui/primitives';
+import { Button, Card, Field, Input, Select, Textarea } from '@/components/ui/primitives';
 import {
+  useCatalogs, useCreateSemanticCategory,
   useCreateCrossReference, useCreateHeadword, useCreateSense,
   useDeleteCrossReference, useDeleteEntry, useDeleteHeadword, useDeleteSense,
   useEntry, useSource, useUpdateEntry, useUpdateHeadword, useUpdateSense,
@@ -12,6 +13,8 @@ import {
 import { useAuthStore } from '@/stores/auth.store';
 import type { HeadwordDto, SenseDto } from '@/features/lexicon/types';
 import type { CreateSenseDto } from '@/features/lexicon/api';
+
+const GEO_OPTIONS = ['Cuba'];
 
 export function EntryEditPage() {
   const { id } = useParams<{ id: string }>();
@@ -229,13 +232,26 @@ function SenseRow({ entryId, sense }: { entryId: string; sense: SenseDto }) {
               <Input type="number" min={1} value={form.senseNumber} onChange={(e) => setForm({ ...form, senseNumber: Number(e.target.value) || 1 })} />
             </Field>
             <Field label="Categoría gramatical">
-              <Input value={form.grammaticalCategory} onChange={(e) => setForm({ ...form, grammaticalCategory: e.target.value })} />
+              <CategorySelect
+                value={form.grammaticalCategory}
+                onChange={(v) => setForm({ ...form, grammaticalCategory: v })}
+              />
             </Field>
             <Field label="Categoría semántica">
-              <Input value={form.semanticCategory} onChange={(e) => setForm({ ...form, semanticCategory: e.target.value })} />
+              <SemanticCategorySelect
+                value={form.semanticCategory}
+                onChange={(v) => setForm({ ...form, semanticCategory: v })}
+              />
             </Field>
             <Field label="Geográfico">
-              <Input value={form.geographicUsage} onChange={(e) => setForm({ ...form, geographicUsage: e.target.value })} />
+              <Select
+                value={form.geographicUsage}
+                onChange={(e) => setForm({ ...form, geographicUsage: e.target.value })}
+              >
+                {GEO_OPTIONS.map((g) => (
+                  <option key={g} value={g}>{g}</option>
+                ))}
+              </Select>
             </Field>
           </div>
           <Field label="Definición">
@@ -309,7 +325,7 @@ function NewSenseRow({ entryId, nextNumber }: { entryId: string; nextNumber: num
     senseNumber: nextNumber,
     grammaticalCategory: '',
     semanticCategory: '',
-    geographicUsage: '',
+    geographicUsage: 'Cuba',
     definitionText: '',
     etymology: '',
   });
@@ -347,9 +363,28 @@ function NewSenseRow({ entryId, nextNumber }: { entryId: string; nextNumber: num
       </div>
       <div className="grid gap-3 md:grid-cols-4">
         <Field label="Nº"><Input type="number" min={1} value={form.senseNumber} onChange={(e) => setForm({ ...form, senseNumber: Number(e.target.value) || 1 })} /></Field>
-        <Field label="Gramatical"><Input value={form.grammaticalCategory ?? ''} onChange={(e) => setForm({ ...form, grammaticalCategory: e.target.value })} /></Field>
-        <Field label="Semántica"><Input value={form.semanticCategory ?? ''} onChange={(e) => setForm({ ...form, semanticCategory: e.target.value })} /></Field>
-        <Field label="Geográfico"><Input value={form.geographicUsage ?? ''} onChange={(e) => setForm({ ...form, geographicUsage: e.target.value })} /></Field>
+        <Field label="Gramatical">
+          <CategorySelect
+            value={form.grammaticalCategory ?? ''}
+            onChange={(v) => setForm({ ...form, grammaticalCategory: v })}
+          />
+        </Field>
+        <Field label="Semántica">
+          <SemanticCategorySelect
+            value={form.semanticCategory ?? ''}
+            onChange={(v) => setForm({ ...form, semanticCategory: v })}
+          />
+        </Field>
+        <Field label="Geográfico">
+          <Select
+            value={form.geographicUsage ?? 'Cuba'}
+            onChange={(e) => setForm({ ...form, geographicUsage: e.target.value })}
+          >
+            {GEO_OPTIONS.map((g) => (
+              <option key={g} value={g}>{g}</option>
+            ))}
+          </Select>
+        </Field>
       </div>
       <Field label="Definición"><Textarea rows={2} value={form.definitionText ?? ''} onChange={(e) => setForm({ ...form, definitionText: e.target.value })} /></Field>
       <Field label="Etimología"><Input value={form.etymology ?? ''} onChange={(e) => setForm({ ...form, etymology: e.target.value })} /></Field>
@@ -359,6 +394,98 @@ function NewSenseRow({ entryId, nextNumber }: { entryId: string; nextNumber: num
           Crear acepción
         </Button>
       </div>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------
+// Selects para categorías (dropdowns controlados)
+// ------------------------------------------------------------
+function CategorySelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { data: catalogs } = useCatalogs();
+  const options = useMemo(() => {
+    const base = (catalogs?.grammatical ?? []).map((c) => c.code);
+    if (value && !base.includes(value)) base.unshift(value);
+    return base.sort((a, b) => a.localeCompare(b, 'es'));
+  }, [catalogs, value]);
+
+  return (
+    <Select value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">— Sin categoría —</option>
+      {options.map((o) => (
+        <option key={o} value={o}>{o}</option>
+      ))}
+    </Select>
+  );
+}
+
+function SemanticCategorySelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { data: catalogs } = useCatalogs();
+  const user = useAuthStore((s) => s.user);
+  const isAdmin = user?.role === 'admin';
+  const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState('');
+  const create = useCreateSemanticCategory();
+
+  const options = useMemo(() => {
+    const base = (catalogs?.semantic ?? []).map((c) => c.code);
+    if (value && !base.includes(value)) base.unshift(value);
+    return base.sort((a, b) => a.localeCompare(b, 'es'));
+  }, [catalogs, value]);
+
+  async function handleAdd() {
+    const trimmed = draft.trim();
+    if (!trimmed) return;
+    try {
+      await create.mutateAsync(trimmed);
+      onChange(trimmed);
+      setAdding(false);
+      setDraft('');
+    } catch { /* toast ya gestionado */ }
+  }
+
+  if (adding) {
+    return (
+      <div className="flex gap-1">
+        <Input
+          autoFocus
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder="nueva categoría"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') { e.preventDefault(); void handleAdd(); }
+            if (e.key === 'Escape') { setAdding(false); setDraft(''); }
+          }}
+        />
+        <Button type="button" size="sm" onClick={handleAdd} disabled={create.isPending || !draft.trim()}>
+          {create.isPending ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
+        </Button>
+        <Button type="button" size="sm" variant="ghost" onClick={() => { setAdding(false); setDraft(''); }}>
+          <X size={12} />
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex gap-1">
+      <Select value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">— Sin categoría —</option>
+        {options.map((o) => (
+          <option key={o} value={o}>{o}</option>
+        ))}
+      </Select>
+      {isAdmin && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => setAdding(true)}
+          title="Añadir nueva categoría semántica"
+        >
+          <Plus size={14} />
+        </Button>
+      )}
     </div>
   );
 }

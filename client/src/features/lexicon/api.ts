@@ -177,3 +177,25 @@ export const lexiconMutations = {
   deleteCrossReference: (refId: string) =>
     api(`/lexicon/cross-references/${refId}`, { method: 'DELETE' }),
 };
+
+// ---- catálogos ----
+export interface CatalogEntry {
+  id: string;
+  code: string;
+  label: string;
+}
+
+export interface CatalogsResponse {
+  grammatical: CatalogEntry[];
+  semantic: CatalogEntry[];
+  geographic: CatalogEntry[];
+}
+
+export const lexiconCatalogsApi = {
+  list: () => api<CatalogsResponse>('/lexicon/catalogs'),
+  createSemantic: (code: string) =>
+    api<CatalogEntry>('/lexicon/catalogs/semantic', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    }),
+};
