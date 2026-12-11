@@ -198,4 +198,10 @@ export const lexiconCatalogsApi = {
       method: 'POST',
       body: JSON.stringify({ code }),
     }),
+
+  createGeographic: (code: string) =>
+    api<CatalogEntry>('/lexicon/catalogs/geographic', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    }),
 };

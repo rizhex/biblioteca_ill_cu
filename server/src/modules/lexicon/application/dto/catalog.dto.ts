@@ -19,3 +19,10 @@ export class CreateSemanticCategoryDto {
   @MinLength(1)
   code!: string;
 }
+
+export class CreateGeographicUsageDto {
+  @ApiProperty({ example: 'Chile' })
+  @IsString()
+  @MinLength(1)
+  code!: string;
+}

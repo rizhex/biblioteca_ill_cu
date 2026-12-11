@@ -5,7 +5,7 @@ import {
 } from 'lucide-react';
 import { Button, Card, Field, Input, Select, Textarea } from '@/components/ui/primitives';
 import {
-  useCatalogs, useCreateSemanticCategory,
+  useCatalogs, useCreateGeographicUsage, useCreateSemanticCategory,
   useCreateCrossReference, useCreateHeadword, useCreateSense,
   useDeleteCrossReference, useDeleteEntry, useDeleteHeadword, useDeleteSense,
   useEntry, useSource, useUpdateEntry, useUpdateHeadword, useUpdateSense,
@@ -13,8 +13,6 @@ import {
 import { useAuthStore } from '@/stores/auth.store';
 import type { HeadwordDto, SenseDto } from '@/features/lexicon/types';
 import type { CreateSenseDto } from '@/features/lexicon/api';
-
-const GEO_OPTIONS = ['Cuba'];
 
 export function EntryEditPage() {
   const { id } = useParams<{ id: string }>();
@@ -244,14 +242,10 @@ function SenseRow({ entryId, sense }: { entryId: string; sense: SenseDto }) {
               />
             </Field>
             <Field label="Geográfico">
-              <Select
+              <GeographicUsageSelect
                 value={form.geographicUsage}
-                onChange={(e) => setForm({ ...form, geographicUsage: e.target.value })}
-              >
-                {GEO_OPTIONS.map((g) => (
-                  <option key={g} value={g}>{g}</option>
-                ))}
-              </Select>
+                onChange={(v) => setForm({ ...form, geographicUsage: v })}
+              />
             </Field>
           </div>
           <Field label="Definición">
@@ -376,14 +370,10 @@ function NewSenseRow({ entryId, nextNumber }: { entryId: string; nextNumber: num
           />
         </Field>
         <Field label="Geográfico">
-          <Select
+          <GeographicUsageSelect
             value={form.geographicUsage ?? 'Cuba'}
-            onChange={(e) => setForm({ ...form, geographicUsage: e.target.value })}
-          >
-            {GEO_OPTIONS.map((g) => (
-              <option key={g} value={g}>{g}</option>
-            ))}
-          </Select>
+            onChange={(v) => setForm({ ...form, geographicUsage: v })}
+          />
         </Field>
       </div>
       <Field label="Definición"><Textarea rows={2} value={form.definitionText ?? ''} onChange={(e) => setForm({ ...form, definitionText: e.target.value })} /></Field>
@@ -482,6 +472,80 @@ function SemanticCategorySelect({ value, onChange }: { value: string; onChange: 
           variant="outline"
           onClick={() => setAdding(true)}
           title="Añadir nueva categoría semántica"
+        >
+          <Plus size={14} />
+        </Button>
+      )}
+    </div>
+  );
+}
+
+function GeographicUsageSelect({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { data: catalogs } = useCatalogs();
+  const user = useAuthStore((s) => s.user);
+  const isAdmin = user?.role === 'admin';
+  const [adding, setAdding] = useState(false);
+  const [draft, setDraft] = useState('');
+  const create = useCreateGeographicUsage();
+
+  const options = useMemo(() => {
+    const all = (catalogs?.geographic ?? []).map((c) => c.code);
+    const cuba = 'Cuba';
+    const rest = all.filter((o) => o !== cuba).sort((a, b) => a.localeCompare(b, 'es'));
+    const ordered = all.includes(cuba) ? [cuba, ...rest] : rest;
+    if (value && !ordered.includes(value)) ordered.unshift(value);
+    return ordered;
+  }, [catalogs, value]);
+
+  async function handleAdd() {
+    const trimmed = draft.trim();
+    if (!trimmed) return;
+    try {
+      await create.mutateAsync(trimmed);
+      onChange(trimmed);
+      setAdding(false);
+      setDraft('');
+    } catch { /* toast ya gestionado */ }
+  }
+
+  if (adding) {
+    return (
+      <div className="flex gap-1">
+        <Input
+          autoFocus
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          placeholder="nueva zona"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') { e.preventDefault(); void handleAdd(); }
+            if (e.key === 'Escape') { setAdding(false); setDraft(''); }
+          }}
+        />
+        <Button type="button" size="sm" onClick={handleAdd} disabled={create.isPending || !draft.trim()}>
+          {create.isPending ? <Loader2 size={12} className="animate-spin" /> : <Check size={12} />}
+        </Button>
+        <Button type="button" size="sm" variant="ghost" onClick={() => { setAdding(false); setDraft(''); }}>
+          <X size={12} />
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex gap-1">
+      <Select value={value} onChange={(e) => onChange(e.target.value)}>
+        <option value="">— Sin zona —</option>
+        {options.map((o) => (
+          <option key={o} value={o}>{o}</option>
+        ))}
+      </Select>
+      {isAdmin && (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => setAdding(true)}
+          title="Añadir nueva zona geográfica"
         >
           <Plus size={14} />
         </Button>

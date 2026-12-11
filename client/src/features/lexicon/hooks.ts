@@ -307,3 +307,16 @@ export function useCreateSemanticCategory() {
       toast.error((e as { message?: string }).message ?? 'Error al crear categoría'),
   });
 }
+
+export function useCreateGeographicUsage() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (code: string) => lexiconCatalogsApi.createGeographic(code),
+    onSuccess: (created) => {
+      qc.invalidateQueries({ queryKey: ['lexicon', 'catalogs'] });
+      toast.success(`Zona "${created.label}" añadida`);
+    },
+    onError: (e) =>
+      toast.error((e as { message?: string }).message ?? 'Error al crear zona'),
+  });
+}

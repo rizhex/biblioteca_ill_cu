@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { GrammaticalCategoryEntity } from '../../infrastructure/persistence/typeorm/entities/grammatical-category.entity';
 import { SemanticCategoryEntity } from '../../infrastructure/persistence/typeorm/entities/semantic-category.entity';
 import { GeographicUsageEntity } from '../../infrastructure/persistence/typeorm/entities/geographic-usage.entity';
+import { CatalogEntryDto, CatalogsResponseDto } from '../dto/catalog.dto';
 
 @Injectable()
 export class CatalogService {
@@ -15,6 +16,8 @@ export class CatalogService {
     @InjectRepository(GeographicUsageEntity)
     private readonly geoRepo: Repository<GeographicUsageEntity>,
   ) {}
+
+  // ---- upserts (usados por import y write) ----
 
   async upsertGrammatical(code: string | null): Promise<string | null> {
     if (!code) return null;
@@ -51,42 +54,46 @@ export class CatalogService {
     );
     return saved.id;
   }
-}
 
-// ------------------------------------------------------------
-// Métodos de listado y creación admin (catalogs endpoints)
-// ------------------------------------------------------------
-import { CatalogEntryDto, CatalogsResponseDto } from '../dto/catalog.dto';
+  // ---- catálogos ----
 
-declare module './catalog.service' {
-  interface CatalogService {
-    listAll(): Promise<CatalogsResponseDto>;
-    createSemanticCategory(code: string): Promise<CatalogEntryDto>;
-  }
-}
-
-Object.assign(CatalogService.prototype, {
-  async listAll(this: CatalogService): Promise<CatalogsResponseDto> {
+  async listAll(): Promise<CatalogsResponseDto> {
     const [g, s, geo] = await Promise.all([
-      (this as any).gramRepo.find({ order: { code: 'ASC' } }),
-      (this as any).semRepo.find({ order: { code: 'ASC' } }),
-      (this as any).geoRepo.find({ order: { code: 'ASC' } }),
+      this.gramRepo.find({ order: { code: 'ASC' } }),
+      this.semRepo.find({ order: { code: 'ASC' } }),
+      this.geoRepo.find({ order: { code: 'ASC' } }),
     ]);
-    const map = (r: any) => ({ id: r.id, code: r.code, label: r.label });
+    const map = (r: GrammaticalCategoryEntity | SemanticCategoryEntity | GeographicUsageEntity): CatalogEntryDto => ({
+      id: r.id,
+      code: r.code,
+      label: r.label,
+    });
     return {
       grammatical: g.map(map),
       semantic: s.map(map),
       geographic: geo.map(map),
     };
-  },
+  }
 
-  async createSemanticCategory(this: CatalogService, code: string): Promise<CatalogEntryDto> {
+  async createSemanticCategory(code: string): Promise<CatalogEntryDto> {
     const trimmed = code.trim();
     if (!trimmed) throw new Error('El código no puede estar vacío');
-    const repo = (this as any).semRepo;
-    const existing = await repo.findOne({ where: { code: trimmed } });
+    const existing = await this.semRepo.findOne({ where: { code: trimmed } });
     if (existing) return { id: existing.id, code: existing.code, label: existing.label };
-    const saved = await repo.save(repo.create({ code: trimmed, label: trimmed }));
+    const saved = await this.semRepo.save(
+      this.semRepo.create({ code: trimmed, label: trimmed }),
+    );
     return { id: saved.id, code: saved.code, label: saved.label };
-  },
-});
+  }
+
+  async createGeographicUsage(code: string): Promise<CatalogEntryDto> {
+    const trimmed = code.trim();
+    if (!trimmed) throw new Error('El código no puede estar vacío');
+    const existing = await this.geoRepo.findOne({ where: { code: trimmed } });
+    if (existing) return { id: existing.id, code: existing.code, label: existing.label };
+    const saved = await this.geoRepo.save(
+      this.geoRepo.create({ code: trimmed, label: trimmed }),
+    );
+    return { id: saved.id, code: saved.code, label: saved.label };
+  }
+}

@@ -4,7 +4,9 @@ import type { Response } from 'express';
 import { LexiconQueryService } from './application/services/lexicon-query.service';
 import { LexiconPdfService } from './application/services/lexicon-pdf.service';
 import { CatalogService } from './application/services/catalog.service';
-import { CatalogsResponseDto, CreateSemanticCategoryDto } from './application/dto/catalog.dto';
+import {
+  CatalogsResponseDto, CreateSemanticCategoryDto, CreateGeographicUsageDto,
+} from './application/dto/catalog.dto';
 import { Roles } from '../auth/infrastructure/decorators/roles.decorator';
 import { UserRole } from '../auth/infrastructure/persistence/typeorm/entities/user.model';
 import { PaginationQueryDto, SearchQueryDto } from './application/dto/query.dto';
@@ -74,6 +76,13 @@ export class LexiconController {
   @ApiOperation({ summary: 'Crear nueva categoría semántica (admin)' })
   createSemantic(@Body() dto: CreateSemanticCategoryDto) {
     return this.catalogs.createSemanticCategory(dto.code);
+  }
+
+  @Roles(UserRole.Admin)
+  @Post('catalogs/geographic')
+  @ApiOperation({ summary: 'Crear nueva zona geográfica (admin)' })
+  createGeographic(@Body() dto: CreateGeographicUsageDto) {
+    return this.catalogs.createGeographicUsage(dto.code);
   }
 
   @Public() @Get('entries/:id')
