@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Param, ParseUUIDPipe, Patch, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Param, ParseUUIDPipe, Patch, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { LexiconImportService, ImportResult } from './application/services/lexicon-import.service';
