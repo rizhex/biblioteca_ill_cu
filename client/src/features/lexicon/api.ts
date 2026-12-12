@@ -47,11 +47,26 @@ export const lexiconVolumesApi = {
   get: (idOrSlug: string) => api<VolumeDetail>(`/lexicon/volumes/${encodeURIComponent(idOrSlug)}`),
   sources: (idOrSlug: string) =>
     api<SourceListItem[]>(`/lexicon/volumes/${encodeURIComponent(idOrSlug)}/sources`),
+  contents: (idOrSlug: string) =>
+    api<VolumeContent[]>(`/lexicon/volumes/${encodeURIComponent(idOrSlug)}/contents`),
+  contentByType: (idOrSlug: string, type: string) =>
+    api<VolumeContent[]>(
+      `/lexicon/volumes/${encodeURIComponent(idOrSlug)}/contents/${encodeURIComponent(type)}`,
+    ),
 };
 
 import { apiBlob, triggerDownload } from '@/lib/api';
 
 // ---- tipos adicionales ----
+export interface VolumeContent {
+  id: string;
+  type: string;
+  title: string | null;
+  position: number;
+  content: string | null;
+  updatedAt: string;
+}
+
 export interface ImportResult {
   sourceId: string;
   entriesCreated: number;

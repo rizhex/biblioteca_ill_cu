@@ -396,3 +396,11 @@ export function useMarks() {
     staleTime: 30 * 60_000,
   });
 }
+
+export function useVolumeContents(idOrSlug: string | undefined) {
+  return useQuery({
+    queryKey: ['lexicon', 'volume', idOrSlug, 'contents'],
+    queryFn: () => lexiconVolumesApi.contents(idOrSlug!),
+    enabled: !!idOrSlug,
+  });
+}

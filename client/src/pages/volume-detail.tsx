@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom';
 import { BookOpen } from 'lucide-react';
 import { useVolume, useVolumeSources } from '@/features/lexicon/hooks';
+import { VolumeContentsSection } from '@/features/lexicon/volume-contents-section';
 
 export function VolumeDetailPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -57,6 +58,8 @@ export function VolumeDetailPage() {
           </Link>
         ))}
       </div>
+
+      <VolumeContentsSection slug={volume.slug} />
     </div>
   );
 }

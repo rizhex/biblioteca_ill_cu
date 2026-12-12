@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { VolumeEntity } from '../../infrastructure/persistence/typeorm/entities/volume.entity';
+import { VolumeContentEntity } from '../../infrastructure/persistence/typeorm/entities/volume-content.entity';
 
 export interface VolumeDto {
   id: string;
@@ -20,6 +21,8 @@ export class VolumeService {
   constructor(
     @InjectRepository(VolumeEntity)
     private readonly volumesRepo: Repository<VolumeEntity>,
+    @InjectRepository(VolumeContentEntity)
+    private readonly contentsRepo: Repository<VolumeContentEntity>,
   ) {}
 
   async list(): Promise<VolumeDto[]> {
@@ -102,4 +105,32 @@ export class VolumeService {
       senseCount: Number(r.senseCount),
     };
   }
+
+  async listContents(idOrSlug: string): Promise<Array<{
+    id: string;
+    type: string;
+    title: string | null;
+    position: number;
+    content: string | null;
+    updatedAt: Date;
+  }>> {
+    const v = await this.getByIdOrSlug(idOrSlug);
+    return this.contentsRepo.find({
+      where: { volumeId: v.id },
+      order: { type: 'ASC', position: 'ASC' },
+    });
+  }
+
+  async getContentByType(idOrSlug: string, type: string) {
+    const v = await this.getByIdOrSlug(idOrSlug);
+    const items = await this.contentsRepo.find({
+      where: { volumeId: v.id, type },
+      order: { position: 'ASC' },
+    });
+    if (items.length === 0) {
+      throw new NotFoundException(`Contenido "${type}" no encontrado en ${idOrSlug}`);
+    }
+    return items;
+  }
+
 }

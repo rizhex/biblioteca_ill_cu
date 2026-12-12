@@ -25,4 +25,17 @@ export class LexiconVolumeController {
     const v = await this.volumes.getByIdOrSlug(idOrSlug);
     return this.query.listSources(v.id);
   }
+
+  @Public() @Get(':idOrSlug/contents')
+  listContents(@Param('idOrSlug') idOrSlug: string) {
+    return this.volumes.listContents(idOrSlug);
+  }
+
+  @Public() @Get(':idOrSlug/contents/:type')
+  getContentByType(
+    @Param('idOrSlug') idOrSlug: string,
+    @Param('type') type: string,
+  ) {
+    return this.volumes.getContentByType(idOrSlug, type);
+  }
 }
