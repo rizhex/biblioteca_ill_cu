@@ -1,5 +1,5 @@
 import {
-  Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post,
+  Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { LexiconWriteService } from './application/services/lexicon-write.service';
@@ -14,6 +14,7 @@ import { UpdateSenseDto } from './application/dto/write/update-sense.dto';
 import { CreateCrossReferenceDto } from './application/dto/write/create-cross-reference.dto';
 import { UpdateSourceDto } from './application/dto/write/update-source.dto';
 import { AssignedTo } from '../auth/infrastructure/decorators/assigned-to.decorator';
+import { AssignedToGuard } from '../auth/infrastructure/guards/assigned-to.guard';
 import { CurrentUser } from '../auth/infrastructure/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/infrastructure/jwt/jwt-payload.interface';
 import { Res } from '@nestjs/common';
@@ -21,6 +22,7 @@ import type { Response } from 'express';
 
 @ApiTags('lexicon (editor)')
 @ApiBearerAuth()
+@UseGuards(AssignedToGuard)
 @Controller('lexicon')
 export class LexiconEditorController {
   constructor(

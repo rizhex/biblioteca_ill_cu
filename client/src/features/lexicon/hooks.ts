@@ -1,3 +1,4 @@
+import { api } from '@/lib/api';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { lexiconApi, lexiconVolumesApi, type CatalogsResponse } from './api';
 
@@ -402,5 +403,28 @@ export function useVolumeContents(idOrSlug: string | undefined) {
     queryKey: ['lexicon', 'volume', idOrSlug, 'contents'],
     queryFn: () => lexiconVolumesApi.contents(idOrSlug!),
     enabled: !!idOrSlug,
+  });
+}
+
+// ---- publicación ----
+export function useSetPublished() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, isPublished }: { id: string; isPublished: boolean }) =>
+      api(`/lexicon/sources/${id}/publish`, {
+        method: 'PATCH',
+        body: JSON.stringify({ isPublished }),
+      }),
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ['lexicon', 'sources'] });
+      qc.invalidateQueries({ queryKey: ['lexicon', 'source', vars.id] });
+      toast.success(
+        vars.isPublished
+          ? 'Diccionario publicado (visible a invitados)'
+          : 'Diccionario oculto (solo editores y admins)',
+      );
+    },
+    onError: (e) =>
+      toast.error((e as { message?: string }).message ?? 'Error al cambiar publicación'),
   });
 }

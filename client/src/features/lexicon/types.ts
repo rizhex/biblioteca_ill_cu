@@ -7,6 +7,7 @@ export interface SourceListItem {
   volumeId: string | null;
   volumeSlug: string | null;
   volumeTitle: string | null;
+  isPublished: boolean;
   entryCount: number;
   headwordCount: number;
   senseCount: number;

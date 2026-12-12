@@ -1,4 +1,4 @@
-import { Controller, Get, Param, ParseUUIDPipe, Post, Query, Res, Body } from '@nestjs/common';
+import { Controller, Get, Param, ParseUUIDPipe, Post, Query, Res, Body, ParseIntPipe, DefaultValuePipe } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { LexiconQueryService } from './application/services/lexicon-query.service';
@@ -135,10 +135,10 @@ export class LexiconController {
   @ApiOperation({ summary: 'Autocompletado de lemas' })
   autocomplete(
     @Query('q') q: string,
-    @Query('limit') limit?: string,
+    @Query('limit', new DefaultValuePipe(10), ParseIntPipe) limit: number,
     @CurrentUser() user?: JwtPayload,
   ) {
-    const n = limit ? Math.min(50, Math.max(1, Number(limit))) : 10;
+    const n = Math.min(50, Math.max(1, limit));
     return this.queryService.autocomplete(q ?? '', n, !!user);
   }
 }
