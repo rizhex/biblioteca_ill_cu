@@ -1,21 +1,14 @@
-import { Link, useNavigate } from 'react-router-dom';
-import { BookOpen, LogOut, Search as SearchIcon, User as UserIcon } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { Link, NavLink } from 'react-router-dom';
+import { BookOpen, LogOut, User as UserIcon } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth.store';
 import { useLogout } from '@/features/auth/hooks';
+import { sections } from '@/features/library/sections';
+import { cn } from '@/lib/utils';
 
 export function Header() {
   const user = useAuthStore((s) => s.user);
   const logout = useLogout();
-  const navigate = useNavigate();
-  const [q, setQ] = useState('');
-
-  function onSearch(e: FormEvent) {
-    e.preventDefault();
-    const term = q.trim();
-    if (!term) return;
-    navigate(`/search?q=${encodeURIComponent(term)}`);
-  }
+  const enabled = sections.filter((s) => s.enabled);
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-card/85 backdrop-blur">
@@ -25,28 +18,32 @@ export function Header() {
             <BookOpen size={18} />
           </div>
           <div className="hidden sm:block">
-            <div className="text-base font-semibold tracking-tight">TLcu</div>
+            <div className="text-base font-semibold tracking-tight">Biblioteca Virtual</div>
             <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
-              Tesoro Lexicográfico
+              ILL
             </div>
           </div>
         </Link>
 
-        <form onSubmit={onSearch} className="flex-1 max-w-xl">
-          <div className="relative">
-            <SearchIcon
-              size={16}
-              className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none"
-            />
-            <input
-              type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Buscar lema (admite erratas)…"
-              className="h-9 w-full rounded-md border border-border bg-muted/50 pl-9 pr-3 text-sm outline-none transition focus:border-ring focus:bg-card focus:ring-2 focus:ring-ring/20"
-            />
-          </div>
-        </form>
+        <nav className="ml-4 flex items-center gap-1">
+          {enabled.map((s) => (
+            <NavLink
+              key={s.id}
+              to={s.to}
+              className={({ isActive }) =>
+                cn(
+                  'flex items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition',
+                  isActive
+                    ? 'bg-primary/10 text-primary'
+                    : 'text-foreground/70 hover:bg-muted hover:text-foreground',
+                )
+              }
+            >
+              <s.icon size={15} />
+              <span className="hidden md:inline">{s.name}</span>
+            </NavLink>
+          ))}
+        </nav>
 
         <div className="ml-auto flex items-center gap-2">
           {user ? (

@@ -35,7 +35,7 @@ export function SourcesTab() {
             <li key={s.id} className="flex flex-wrap items-center gap-3 py-4">
               <div className="min-w-0 flex-1">
                 <Link
-                  to={`/sources/${s.id}`}
+                  to={`/tesoro/sources/${s.id}`}
                   className="inline-flex items-center gap-1 font-medium hover:text-primary"
                 >
                   {s.title ?? s.fileName ?? 'Diccionario'}

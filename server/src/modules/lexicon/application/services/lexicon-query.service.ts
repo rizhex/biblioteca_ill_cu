@@ -9,20 +9,28 @@ import {
 export class LexiconQueryService {
   constructor(private readonly dataSource: DataSource) {}
 
-  async listSources(): Promise<SourceListItemDto[]> {
+  async listSources(volumeId?: string): Promise<SourceListItemDto[]> {
+    const params: any[] = [];
+    const whereVolume = volumeId ? `WHERE ds.volume_id = $${params.push(volumeId)}` : '';
     const rows: any[] = await this.dataSource.query(
       `SELECT
          ds.id, ds.title, ds."fullTitle" AS "fullTitle", ds.file_name AS "fileName",
-         ds.assigned_editor_id AS "assignedEditorId", ds.created_at AS "createdAt",
+         ds.assigned_editor_id AS "assignedEditorId",
+         ds.volume_id AS "volumeId",
+         v.slug AS "volumeSlug", v.title AS "volumeTitle",
+         ds.created_at AS "createdAt",
          COUNT(DISTINCT le.id) AS "entryCount",
          COUNT(DISTINCT h.id)  AS "headwordCount",
          COUNT(DISTINCT s.id)  AS "senseCount"
        FROM dictionary_sources ds
+       LEFT JOIN volumes v ON v.id = ds.volume_id
        LEFT JOIN lexical_entries le ON le.source_id = ds.id
        LEFT JOIN headwords h ON h.entry_id = le.id
        LEFT JOIN senses s ON s.entry_id = le.id
-       GROUP BY ds.id
+       ${whereVolume}
+       GROUP BY ds.id, v.id
        ORDER BY COALESCE(ds.title, ds.file_name) ASC`,
+      params,
     );
     return rows.map((r) => ({
       id: r.id,
@@ -30,6 +38,9 @@ export class LexiconQueryService {
       fullTitle: r.fullTitle,
       fileName: r.fileName,
       assignedEditorId: r.assignedEditorId,
+      volumeId: r.volumeId ?? null,
+      volumeSlug: r.volumeSlug ?? null,
+      volumeTitle: r.volumeTitle ?? null,
       entryCount: Number(r.entryCount),
       headwordCount: Number(r.headwordCount),
       senseCount: Number(r.senseCount),
@@ -43,15 +54,18 @@ export class LexiconQueryService {
          ds.*, ds.file_name AS "fileName",
          ds."fullTitle" AS "fullTitle",
          ds.assigned_editor_id AS "assignedEditorId",
+         ds.volume_id AS "volumeId",
+         v.slug AS "volumeSlug", v.title AS "volumeTitle",
          COUNT(DISTINCT le.id) AS "entryCount",
          COUNT(DISTINCT h.id)  AS "headwordCount",
          COUNT(DISTINCT s.id)  AS "senseCount"
        FROM dictionary_sources ds
+       LEFT JOIN volumes v ON v.id = ds.volume_id
        LEFT JOIN lexical_entries le ON le.source_id = ds.id
        LEFT JOIN headwords h ON h.entry_id = le.id
        LEFT JOIN senses s ON s.entry_id = le.id
        WHERE ds.id = $1
-       GROUP BY ds.id`,
+       GROUP BY ds.id, v.id`,
       [id],
     )) as any[];
     if (!row) throw new NotFoundException(`Source ${id} no encontrado`);
@@ -59,6 +73,9 @@ export class LexiconQueryService {
     return {
       id: row.id, title: row.title, fullTitle: row.fullTitle, fileName: row.fileName,
       assignedEditorId: row.assignedEditorId,
+      volumeId: row.volumeId ?? null,
+      volumeSlug: row.volumeSlug ?? null,
+      volumeTitle: row.volumeTitle ?? null,
       entryCount: Number(row.entryCount),
       headwordCount: Number(row.headwordCount),
       senseCount: Number(row.senseCount),

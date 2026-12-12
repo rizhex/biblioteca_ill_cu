@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class MergeGeoDuplicates implements MigrationInterface {
-  name = 'MergeGeoDuplicates';
+export class MergeGeoDuplicates1796994148977 implements MigrationInterface {
+  name = 'MergeGeoDuplicates1796994148977';
 
   public async up(q: QueryRunner): Promise<void> {
     // Canónico "Cuba"

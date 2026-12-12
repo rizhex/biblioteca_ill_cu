@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString } from 'class-validator';
+import { IsOptional, IsString, IsUUID } from 'class-validator';
 
 export class UpdateSourceDto {
   @ApiPropertyOptional()
@@ -29,4 +29,8 @@ export class UpdateSourceDto {
   @ApiPropertyOptional()
   @IsOptional() @IsString()
   description?: string | null;
+
+  @ApiPropertyOptional({ description: 'UUID del volumen destino (o null)' })
+  @IsOptional() @IsUUID()
+  volumeId?: string | null;
 }

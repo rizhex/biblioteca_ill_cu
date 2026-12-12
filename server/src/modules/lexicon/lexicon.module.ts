@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DictionarySourceEntity } from './infrastructure/persistence/typeorm/entities/dictionary-source.entity';
+import { VolumeEntity } from './infrastructure/persistence/typeorm/entities/volume.entity';
 import { LexicalEntryEntity } from './infrastructure/persistence/typeorm/entities/lexical-entry.entity';
 import { HeadwordEntity } from './infrastructure/persistence/typeorm/entities/headword.entity';
 import { SenseEntity } from './infrastructure/persistence/typeorm/entities/sense.entity';
@@ -21,6 +22,8 @@ import { AssignedToGuard } from '../auth/infrastructure/guards/assigned-to.guard
 import { LexiconController } from './lexicon.controller';
 import { LexiconEditorController } from './lexicon-editor.controller';
 import { LexiconAdminController } from './lexicon-admin.controller';
+import { LexiconVolumeController } from './lexicon-volume.controller';
+import { VolumeService } from './application/services/volume.service';
 
 @Module({
   imports: [
@@ -34,9 +37,10 @@ import { LexiconAdminController } from './lexicon-admin.controller';
       GeographicUsageEntity,
       CrossReferenceEntity,
       UserEntity,
+      VolumeEntity,
     ]),
   ],
-  controllers: [LexiconController, LexiconEditorController, LexiconAdminController],
+  controllers: [LexiconController, LexiconEditorController, LexiconAdminController, LexiconVolumeController],
   providers: [
     XdxfParserService,
     LexiconImportService,
@@ -46,6 +50,7 @@ import { LexiconAdminController } from './lexicon-admin.controller';
     LexiconWriteService,
     LexiconExportService,
     CatalogService,
+    VolumeService,
     AssignedToGuard,
   ],
   exports: [
@@ -54,6 +59,7 @@ import { LexiconAdminController } from './lexicon-admin.controller';
     LexiconAdminService,
     LexiconWriteService,
     LexiconExportService,
+    VolumeService,
   ],
 })
 export class LexiconModule {}

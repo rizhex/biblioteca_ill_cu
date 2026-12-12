@@ -4,6 +4,9 @@ export interface SourceListItemDto {
   fullTitle: string | null;
   fileName: string | null;
   assignedEditorId: string | null;
+  volumeId: string | null;
+  volumeSlug: string | null;
+  volumeTitle: string | null;
   entryCount: number;
   headwordCount: number;
   senseCount: number;
@@ -95,3 +98,17 @@ export interface SearchResultDto {
   sourceFileName: string | null;
   definitionPreview: string | null;
 }
+
+export interface VolumeListItemDto {
+  id: string;
+  title: string;
+  slug: string;
+  description: string | null;
+  methodology: string | null;
+  sortOrder: number;
+  sourceCount: number;
+  entryCount: number;
+  senseCount: number;
+}
+
+export type VolumeDetailDto = VolumeListItemDto;

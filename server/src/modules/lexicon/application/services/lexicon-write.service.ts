@@ -46,6 +46,7 @@ export class LexiconWriteService {
     if (dto.publishingDate !== undefined) source.publishingDate = dto.publishingDate;
     if (dto.remarks !== undefined) source.remarks = dto.remarks;
     if (dto.description !== undefined) source.description = dto.description;
+    if (dto.volumeId !== undefined) source.volumeId = dto.volumeId;
     return this.sourcesRepo.save(source);
   }
 

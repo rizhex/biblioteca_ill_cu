@@ -37,13 +37,13 @@ export function EntryDetailPage() {
     <div className="space-y-8 animate-fade-in">
       {source && (
         <nav className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          <Link to={`/sources/${source.id}`} className="hover:text-foreground">
+          <Link to={`/tesoro/sources/${source.id}`} className="hover:text-foreground">
             ← {source.title ?? source.fileName}
           </Link>
           {entry.parentHeadword && entry.parentId && (
             <>
               <span>/</span>
-              <Link to={`/entries/${entry.parentId}`} className="hover:text-foreground">
+              <Link to={`/tesoro/entries/${entry.parentId}`} className="hover:text-foreground">
                 {entry.parentHeadword}
               </Link>
             </>
@@ -71,12 +71,12 @@ export function EntryDetailPage() {
         </div>
         {canEdit && (
           <div className="flex flex-wrap gap-2">
-            <Link to={`/sources/${entry.sourceId}/entries/new?parentId=${entry.id}`}>
+            <Link to={`/tesoro/sources/${entry.sourceId}/entries/new?parentId=${entry.id}`}>
               <Button variant="secondary" size="sm">
                 <Plus size={14} /> Sub-entrada
               </Button>
             </Link>
-            <Link to={`/entries/${entry.id}/edit`}>
+            <Link to={`/tesoro/entries/${entry.id}/edit`}>
               <Button size="sm">
                 <Pencil size={14} /> Editar
               </Button>
@@ -136,7 +136,7 @@ export function EntryDetailPage() {
             {entry.children.map((child) => (
               <li key={child.id}>
                 <Link
-                  to={`/entries/${child.id}`}
+                  to={`/tesoro/entries/${child.id}`}
                   className="flex items-center justify-between px-5 py-3 text-sm transition hover:bg-muted/50"
                 >
                   <span className="font-serif">{child.displayForm}</span>

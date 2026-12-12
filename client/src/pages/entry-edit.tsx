@@ -32,13 +32,13 @@ export function EntryEditPage() {
     <div className="space-y-6 animate-fade-in">
       <div>
         <nav className="flex items-center gap-1.5 text-sm text-muted-foreground flex-wrap">
-          <Link to={`/entries/${entry.id}`} className="hover:text-foreground">
+          <Link to={`/tesoro/entries/${entry.id}`} className="hover:text-foreground">
             ← Volver a la entrada
           </Link>
           {entry.parentHeadword && entry.parentId && (
             <>
               <span>/</span>
-              <Link to={`/entries/${entry.parentId}`} className="hover:text-foreground">
+              <Link to={`/tesoro/entries/${entry.parentId}`} className="hover:text-foreground">
                 {entry.parentHeadword}
               </Link>
             </>
@@ -54,7 +54,7 @@ export function EntryEditPage() {
             </span>
           )}
           Diccionario:{' '}
-          <Link to={`/sources/${entry.sourceId}`} className="hover:underline">
+          <Link to={`/tesoro/sources/${entry.sourceId}`} className="hover:underline">
             {source?.title ?? source?.fileName}
           </Link>
         </p>

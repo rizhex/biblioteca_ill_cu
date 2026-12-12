@@ -37,3 +37,17 @@ build/
 # Sistema
 .DS_Store
 *.log
+*.bak.*
+.backup-fase2-*
+
+# Fase 2 artifacts
+*.bak.*
+.backup-fase2-*
+*.tsbuildinfo
+*.dump
+ssl/
+context-dump-*.txt
+server/scripts/fase2-extract.sh
+server/scripts/out-fase2-backend.txt
+client/scripts/fase2-extract.sh
+client/scripts/out-fase2-frontend.txt

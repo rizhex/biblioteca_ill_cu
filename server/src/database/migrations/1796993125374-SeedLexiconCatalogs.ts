@@ -66,8 +66,8 @@ const CLASIFICACIONES_ONTOLOGICAS = [
 
 const GEO_USAGES = ['Cuba'];
 
-export class SeedLexiconCatalogs implements MigrationInterface {
-  name = 'SeedLexiconCatalogs';
+export class SeedLexiconCatalogs1796993125374 implements MigrationInterface {
+  name = 'SeedLexiconCatalogs1796993125374';
 
   public async up(q: QueryRunner): Promise<void> {
     for (const code of CLASES_PALABRA) {

@@ -37,7 +37,7 @@ export function NewEntryPage() {
     <div className="space-y-6 animate-fade-in max-w-2xl">
       <div>
         <Link
-          to={parentId ? `/entries/${parentId}` : `/sources/${id}`}
+          to={parentId ? `/tesoro/entries/${parentId}` : `/tesoro/sources/${id}`}
           className="text-sm text-muted-foreground hover:text-foreground"
         >
           ← Volver
@@ -60,7 +60,7 @@ export function NewEntryPage() {
             {parentEntry.headwords.map((h) => h.displayForm).join(', ')}
           </strong>
           <Link
-            to={`/entries/${parentEntry.id}`}
+            to={`/tesoro/entries/${parentEntry.id}`}
             className="ml-auto text-xs text-primary hover:underline"
           >
             Ver padre
@@ -93,7 +93,7 @@ export function NewEntryPage() {
             />
           </Field>
           <div className="flex justify-end gap-2">
-            <Link to={parentId ? `/entries/${parentId}` : `/sources/${id}`}>
+            <Link to={parentId ? `/tesoro/entries/${parentId}` : `/tesoro/sources/${id}`}>
               <Button type="button" variant="ghost">Cancelar</Button>
             </Link>
             <Button type="submit" disabled={!form.headword.trim() || create.isPending}>

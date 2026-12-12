@@ -5,10 +5,15 @@ import type {
   SearchResult,
   SourceDetail,
   SourceListItem,
+  VolumeListItem,
+  VolumeDetail,
 } from './types';
 
 export const lexiconApi = {
-  listSources: () => api<SourceListItem[]>('/lexicon/sources'),
+  listSources: (volumeId?: string) => {
+    const suffix = volumeId ? `?volumeId=${encodeURIComponent(volumeId)}` : '';
+    return api<SourceListItem[]>(`/lexicon/sources${suffix}`);
+  },
 
   getSource: (id: string) => api<SourceDetail>(`/lexicon/sources/${id}`),
 
@@ -32,6 +37,13 @@ export const lexiconApi = {
     ),
 
   myAssignments: () => api<SourceListItem[]>('/lexicon/me/assignments'),
+};
+
+export const lexiconVolumesApi = {
+  list: () => api<VolumeListItem[]>('/lexicon/volumes'),
+  get: (idOrSlug: string) => api<VolumeDetail>(`/lexicon/volumes/${encodeURIComponent(idOrSlug)}`),
+  sources: (idOrSlug: string) =>
+    api<SourceListItem[]>(`/lexicon/volumes/${encodeURIComponent(idOrSlug)}/sources`),
 };
 
 import { apiBlob, triggerDownload } from '@/lib/api';
@@ -99,13 +111,15 @@ export interface UpdateSourceDto {
   publishingDate?: string | null;
   remarks?: string | null;
   description?: string | null;
+  volumeId?: string | null;
 }
 
 // ---- endpoints ----
 export const lexiconMutations = {
-  importXml: (file: File) => {
+  importXml: (file: File, volumeId?: string | null) => {
     const fd = new FormData();
     fd.append('file', file);
+    if (volumeId) fd.append('volumeId', volumeId);
     return api<ImportResult>('/lexicon/import', { method: 'POST', body: fd });
   },
 
@@ -176,6 +190,22 @@ export const lexiconMutations = {
 
   deleteCrossReference: (refId: string) =>
     api(`/lexicon/cross-references/${refId}`, { method: 'DELETE' }),
+
+  // ---- volúmenes ----
+  createVolume: (dto: {
+    title: string; slug: string;
+    description?: string | null; methodology?: string | null; sortOrder?: number;
+  }) =>
+    api<VolumeListItem>('/lexicon/volumes', { method: 'POST', body: JSON.stringify(dto) }),
+
+  updateVolume: (id: string, dto: {
+    title?: string; slug?: string;
+    description?: string | null; methodology?: string | null; sortOrder?: number;
+  }) =>
+    api(`/lexicon/volumes/${id}`, { method: 'PATCH', body: JSON.stringify(dto) }),
+
+  deleteVolume: (id: string) =>
+    api(`/lexicon/volumes/${id}`, { method: 'DELETE' }),
 };
 
 // ---- catálogos ----

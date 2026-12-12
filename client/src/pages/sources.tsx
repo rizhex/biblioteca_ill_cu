@@ -46,7 +46,7 @@ export function SourcesPage({ mine = false }: Props) {
           </p>
           {user?.role === 'admin' && !mine && (
             <Link
-              to="/admin"
+              to="/tesoro/admin"
               className="mt-4 inline-block text-sm font-medium text-primary hover:underline"
             >
               Ir al panel de administración →
@@ -59,7 +59,7 @@ export function SourcesPage({ mine = false }: Props) {
         {sources.map((s) => (
           <Link
             key={s.id}
-            to={`/sources/${s.id}`}
+            to={`/tesoro/sources/${s.id}`}
             className="group rounded-xl border border-border bg-card p-6 transition hover:border-primary/40 hover:shadow-md"
           >
             <div className="font-serif text-xl font-semibold group-hover:text-primary">

@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class MergeGeoDuplicates implements MigrationInterface {
-  name = 'MergeGeoDuplicates';
+export class MergeGeoDuplicates1796993989391 implements MigrationInterface {
+  name = 'MergeGeoDuplicates1796993989391';
 
   public async up(q: QueryRunner): Promise<void> {
     // 1. Garantizar que existe el canónico "Cuba" (debería estar, con 4769 uses)

@@ -1,16 +1,18 @@
 import { useState } from 'react';
-import { FileUp, Users, LibraryBig } from 'lucide-react';
+import { FileUp, Users, LibraryBig, Layers } from 'lucide-react';
 import { ImportTab } from './import-tab';
 import { UsersTab } from './users-tab';
 import { SourcesTab } from './sources-tab';
+import { VolumesTab } from './volumes-tab';
 import { cn } from '@/lib/utils';
 
-type Tab = 'import' | 'users' | 'sources';
+type Tab = 'import' | 'users' | 'sources' | 'volumes';
 
 const tabs: Array<{ id: Tab; label: string; icon: typeof FileUp }> = [
   { id: 'import', label: 'Importar XML', icon: FileUp },
   { id: 'users', label: 'Usuarios', icon: Users },
   { id: 'sources', label: 'Diccionarios', icon: LibraryBig },
+  { id: 'volumes', label: 'Volúmenes', icon: Layers },
 ];
 
 export function AdminPage() {
@@ -49,6 +51,7 @@ export function AdminPage() {
         {tab === 'import' && <ImportTab />}
         {tab === 'users' && <UsersTab />}
         {tab === 'sources' && <SourcesTab />}
+        {tab === 'volumes' && <VolumesTab />}
       </div>
     </div>
   );

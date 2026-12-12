@@ -1,7 +1,5 @@
-import { NavLink } from 'react-router-dom';
-import {
-  BookMarked, BookOpen, Home, LibraryBig, ShieldCheck,
-} from 'lucide-react';
+import { Link, NavLink } from 'react-router-dom';
+import { BookMarked, Home, LibraryBig, ShieldCheck, ArrowLeft } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth.store';
 import { cn } from '@/lib/utils';
 
@@ -14,21 +12,27 @@ interface NavItem {
 }
 
 const items: NavItem[] = [
-  { to: '/', label: 'Inicio', icon: Home, end: true },
-  { to: '/sources', label: 'Diccionarios', icon: LibraryBig },
-  { to: '/my-dictionaries', label: 'Mis diccionarios', icon: BookMarked, roles: ['editor', 'admin'] },
-  { to: '/admin', label: 'Administración', icon: ShieldCheck, roles: ['admin'] },
+  { to: '/tesoro', label: 'Inicio', icon: Home, end: true },
+  { to: '/tesoro/sources', label: 'Diccionarios', icon: LibraryBig },
+  { to: '/tesoro/my-dictionaries', label: 'Mis diccionarios', icon: BookMarked, roles: ['editor', 'admin'] },
+  { to: '/tesoro/admin', label: 'Administración', icon: ShieldCheck, roles: ['admin'] },
 ];
 
-export function Sidebar() {
+export function TesoroSidebar() {
   const user = useAuthStore((s) => s.user);
   const visible = items.filter((it) => !it.roles || (user && it.roles.includes(user.role)));
 
   return (
     <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-border bg-muted/40 p-4">
-      <div className="mb-6 flex items-center gap-2 px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-        <BookOpen size={14} />
-        Navegación
+      <Link
+        to="/"
+        className="mb-4 flex items-center gap-2 px-2 text-xs text-muted-foreground transition hover:text-foreground"
+      >
+        <ArrowLeft size={12} />
+        Biblioteca
+      </Link>
+      <div className="mb-3 px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+        Tesoro Lexicográfico
       </div>
       <nav className="space-y-1">
         {visible.map((it) => (

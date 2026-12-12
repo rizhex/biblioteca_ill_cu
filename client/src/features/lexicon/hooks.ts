@@ -1,10 +1,33 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { lexiconApi } from './api';
+import { lexiconApi, lexiconVolumesApi, type CatalogsResponse } from './api';
 
-export function useSources() {
+export function useSources(volumeId?: string) {
   return useQuery({
-    queryKey: ['lexicon', 'sources'],
-    queryFn: lexiconApi.listSources,
+    queryKey: ['lexicon', 'sources', volumeId ?? 'all'],
+    queryFn: () => lexiconApi.listSources(volumeId),
+  });
+}
+
+export function useVolumes() {
+  return useQuery({
+    queryKey: ['lexicon', 'volumes'],
+    queryFn: lexiconVolumesApi.list,
+  });
+}
+
+export function useVolume(idOrSlug: string | undefined) {
+  return useQuery({
+    queryKey: ['lexicon', 'volume', idOrSlug],
+    queryFn: () => lexiconVolumesApi.get(idOrSlug!),
+    enabled: !!idOrSlug,
+  });
+}
+
+export function useVolumeSources(idOrSlug: string | undefined) {
+  return useQuery({
+    queryKey: ['lexicon', 'volume', idOrSlug, 'sources'],
+    queryFn: () => lexiconVolumesApi.sources(idOrSlug!),
+    enabled: !!idOrSlug,
   });
 }
 
@@ -65,14 +88,56 @@ function errMsg(err: unknown, fallback: string): string {
 export function useImportXml() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: lexiconMutations.importXml,
+    mutationFn: ({ file, volumeId }: { file: File; volumeId?: string | null }) =>
+      lexiconMutations.importXml(file, volumeId),
     onSuccess: (r) => {
       qc.invalidateQueries({ queryKey: ['lexicon', 'sources'] });
+      qc.invalidateQueries({ queryKey: ['lexicon', 'volumes'] });
       toast.success(
         `Importado: ${r.entriesCreated} nuevas, ${r.entriesUpdated} actualizadas, ${r.entriesSkipped} respetadas`,
       );
     },
     onError: (e) => toast.error(errMsg(e, 'Error al importar XML')),
+  });
+}
+
+export function useCreateVolume() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: Parameters<typeof lexiconMutations.createVolume>[0]) =>
+      lexiconMutations.createVolume(dto),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['lexicon', 'volumes'] });
+      toast.success('Volumen creado');
+    },
+    onError: (e) => toast.error(errMsg(e, 'Error al crear volumen')),
+  });
+}
+
+export function useUpdateVolume() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, dto }: { id: string; dto: Parameters<typeof lexiconMutations.updateVolume>[1] }) =>
+      lexiconMutations.updateVolume(id, dto),
+    onSuccess: (_, v) => {
+      qc.invalidateQueries({ queryKey: ['lexicon', 'volumes'] });
+      qc.invalidateQueries({ queryKey: ['lexicon', 'volume', v.id] });
+      toast.success('Volumen actualizado');
+    },
+    onError: (e) => toast.error(errMsg(e, 'Error al actualizar volumen')),
+  });
+}
+
+export function useDeleteVolume() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => lexiconMutations.deleteVolume(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['lexicon', 'volumes'] });
+      qc.invalidateQueries({ queryKey: ['lexicon', 'sources'] });
+      toast.success('Volumen eliminado');
+    },
+    onError: (e) => toast.error(errMsg(e, 'Error al eliminar volumen')),
   });
 }
 
@@ -84,6 +149,7 @@ export function useUpdateSource(sourceId: string) {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['lexicon', 'source', sourceId] });
       qc.invalidateQueries({ queryKey: ['lexicon', 'sources'] });
+      qc.invalidateQueries({ queryKey: ['lexicon', 'volumes'] });
       toast.success('Diccionario actualizado');
     },
     onError: (e) => toast.error(errMsg(e, 'Error al actualizar')),
@@ -97,8 +163,9 @@ export function useDeleteSource() {
     mutationFn: lexiconMutations.deleteSource,
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['lexicon', 'sources'] });
+      qc.invalidateQueries({ queryKey: ['lexicon', 'volumes'] });
       toast.success('Diccionario eliminado');
-      navigate('/sources');
+      navigate('/tesoro/sources');
     },
     onError: (e) => toast.error(errMsg(e, 'Error al eliminar')),
   });
@@ -149,7 +216,7 @@ export function useCreateEntry(sourceId: string) {
       qc.invalidateQueries({ queryKey: ['lexicon', 'entries', sourceId] });
       qc.invalidateQueries({ queryKey: ['lexicon', 'source', sourceId] });
       toast.success('Entrada creada');
-      navigate(`/entries/${entry.id}/edit`);
+      navigate(`/tesoro/entries/${entry.id}/edit`);
     },
     onError: (e) => toast.error(errMsg(e, 'Error al crear entrada')),
   });
@@ -177,7 +244,7 @@ export function useDeleteEntry(entryId: string, sourceId: string) {
       qc.invalidateQueries({ queryKey: ['lexicon', 'entries', sourceId] });
       qc.invalidateQueries({ queryKey: ['lexicon', 'source', sourceId] });
       toast.success('Entrada eliminada');
-      navigate(`/sources/${sourceId}`);
+      navigate(`/tesoro/sources/${sourceId}`);
     },
     onError: (e) => toast.error(errMsg(e, 'Error al eliminar')),
   });
@@ -285,7 +352,7 @@ export function useDeleteCrossReference(entryId: string) {
 }
 
 // ---- catálogos ----
-import { lexiconCatalogsApi, type CatalogsResponse } from './api';
+import { lexiconCatalogsApi } from './api';
 
 export function useCatalogs() {
   return useQuery<CatalogsResponse>({

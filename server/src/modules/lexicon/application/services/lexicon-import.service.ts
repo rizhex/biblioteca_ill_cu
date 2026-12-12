@@ -1,7 +1,8 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { DataSource, EntityManager, EntityTarget, ObjectLiteral } from 'typeorm';
 import { XdxfParserService } from '../../infrastructure/parsing/xdxf-parser.service';
 import { DictionarySourceEntity } from '../../infrastructure/persistence/typeorm/entities/dictionary-source.entity';
+import { VolumeEntity } from '../../infrastructure/persistence/typeorm/entities/volume.entity';
 import { LexicalEntryEntity } from '../../infrastructure/persistence/typeorm/entities/lexical-entry.entity';
 import { HeadwordEntity } from '../../infrastructure/persistence/typeorm/entities/headword.entity';
 import { SenseEntity } from '../../infrastructure/persistence/typeorm/entities/sense.entity';
@@ -32,13 +33,17 @@ export class LexiconImportService {
     private readonly parser: XdxfParserService,
   ) {}
 
-  async importXml(xmlContent: string, fileName: string): Promise<ImportResult> {
+  async importXml(xmlContent: string, fileName: string, volumeId?: string | null): Promise<ImportResult> {
     const started = Date.now();
     const parsed = this.parser.parse(xmlContent, fileName);
     this.logger.log(`Parseadas ${parsed.entries.length} entradas de "${fileName}"`);
 
     return this.dataSource.transaction(async (manager) => {
-      const source = await this.upsertSource(manager, parsed.source);
+      if (volumeId) {
+        const v = await manager.findOne(VolumeEntity, { where: { id: volumeId } });
+        if (!v) throw new BadRequestException(`Volumen ${volumeId} no existe`);
+      }
+      const source = await this.upsertSource(manager, parsed.source, volumeId ?? null);
 
       const idByExternal = new Map<string, string>();
       let created = 0, updated = 0, skipped = 0;
@@ -154,12 +159,20 @@ export class LexiconImportService {
     });
   }
 
-  private async upsertSource(manager: EntityManager, s: ParsedSource): Promise<DictionarySourceEntity> {
+  private async upsertSource(
+    manager: EntityManager,
+    s: ParsedSource,
+    volumeId: string | null,
+  ): Promise<DictionarySourceEntity> {
     const existing = s.fileName
       ? await manager.findOne(DictionarySourceEntity, { where: { fileName: s.fileName } })
       : null;
-    if (existing) { Object.assign(existing, s); return manager.save(existing); }
-    return manager.save(manager.create(DictionarySourceEntity, s));
+    if (existing) {
+      Object.assign(existing, s);
+      if (volumeId) existing.volumeId = volumeId;
+      return manager.save(existing);
+    }
+    return manager.save(manager.create(DictionarySourceEntity, { ...s, volumeId }));
   }
 
   private async upsertCatalog<T extends ObjectLiteral>(

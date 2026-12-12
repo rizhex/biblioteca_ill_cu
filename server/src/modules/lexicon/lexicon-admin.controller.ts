@@ -1,5 +1,5 @@
 import {
-  BadRequestException, Body, Controller, Delete, Param, ParseUUIDPipe, Post,
+  BadRequestException, Body, Controller, Delete, Param, ParseUUIDPipe, Patch, Post,
   UploadedFile, UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -8,6 +8,8 @@ import { LexiconImportService, ImportResult } from './application/services/lexic
 import { LexiconAdminService } from './application/services/lexicon-admin.service';
 import { LexiconWriteService } from './application/services/lexicon-write.service';
 import { AssignEditorDto } from './application/dto/assign-editor.dto';
+import { CreateVolumeDto, UpdateVolumeDto } from './application/dto/write/volume.dto';
+import { VolumeService } from './application/services/volume.service';
 import { Roles } from '../auth/infrastructure/decorators/roles.decorator';
 import { UserRole } from '../auth/infrastructure/persistence/typeorm/entities/user.model';
 
@@ -24,6 +26,7 @@ export class LexiconAdminController {
     private readonly importService: LexiconImportService,
     private readonly adminService: LexiconAdminService,
     private readonly writeService: LexiconWriteService,
+    private readonly volumes: VolumeService,
   ) {}
 
   @Post('import')
@@ -33,12 +36,16 @@ export class LexiconAdminController {
     schema: { type: 'object', properties: { file: { type: 'string', format: 'binary' } } },
   })
   @UseInterceptors(FileInterceptor('file'))
-  async import(@UploadedFile() file: UploadedXmlFile): Promise<ImportResult> {
+  async import(
+    @UploadedFile() file: UploadedXmlFile,
+    @Body('volumeId') volumeId?: string,
+  ): Promise<ImportResult> {
     if (!file) throw new BadRequestException('Falta el archivo "file"');
     if (!/\.xml$/i.test(file.originalname)) {
       throw new BadRequestException('El archivo debe ser .xml');
     }
-    return this.importService.importXml(file.buffer.toString('utf-8'), file.originalname);
+    const vId = volumeId && volumeId.trim() ? volumeId.trim() : null;
+    return this.importService.importXml(file.buffer.toString('utf-8'), file.originalname, vId);
   }
 
   @Post('sources/:id/assign')
@@ -61,5 +68,26 @@ export class LexiconAdminController {
   async deleteSource(@Param('id', ParseUUIDPipe) id: string) {
     await this.writeService.deleteSource(id);
     return { deleted: true, sourceId: id };
+  }
+
+  // ---- volúmenes ----
+
+  @Post('volumes')
+  @ApiOperation({ summary: 'Crear volumen (admin)' })
+  createVolume(@Body() dto: CreateVolumeDto) {
+    return this.volumes.create(dto);
+  }
+
+  @Patch('volumes/:id')
+  @ApiOperation({ summary: 'Actualizar volumen (admin)' })
+  updateVolume(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateVolumeDto) {
+    return this.volumes.update(id, dto);
+  }
+
+  @Delete('volumes/:id')
+  @ApiOperation({ summary: 'Eliminar volumen (admin). Los sources quedan sin volumen.' })
+  async deleteVolume(@Param('id', ParseUUIDPipe) id: string) {
+    await this.volumes.delete(id);
+    return { deleted: true, volumeId: id };
   }
 }

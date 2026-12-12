@@ -37,7 +37,7 @@ export function HomePage() {
         </p>
         <div className="flex flex-wrap gap-3 pt-2">
           <Link
-            to="/sources"
+            to="/tesoro/sources"
             className="inline-flex items-center gap-2 rounded-md bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition hover:bg-primary/90"
           >
             Explorar diccionarios
@@ -64,7 +64,7 @@ export function HomePage() {
         <section className="space-y-4">
           <div className="flex items-baseline justify-between">
             <h2 className="font-serif text-2xl font-semibold">Diccionarios disponibles</h2>
-            <Link to="/sources" className="text-sm font-medium text-primary hover:underline">
+            <Link to="/tesoro/sources" className="text-sm font-medium text-primary hover:underline">
               Ver todos →
             </Link>
           </div>
@@ -72,7 +72,7 @@ export function HomePage() {
             {sources.slice(0, 4).map((s) => (
               <Link
                 key={s.id}
-                to={`/sources/${s.id}`}
+                to={`/tesoro/sources/${s.id}`}
                 className="group rounded-xl border border-border bg-card p-5 transition hover:border-primary/40 hover:shadow-md"
               >
                 <div className="font-serif text-xl font-semibold group-hover:text-primary">

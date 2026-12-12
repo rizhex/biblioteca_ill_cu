@@ -5,9 +5,11 @@ import {
 import { DictionarySource } from '../../../../domain/models/dictionary-source.model';
 import { LexicalEntryEntity } from './lexical-entry.entity';
 import { UserEntity } from '../../../../../auth/infrastructure/persistence/typeorm/entities/user.entity';
+import { VolumeEntity } from './volume.entity';
 
 @Entity('dictionary_sources')
 @Index('idx_dictionary_sources_assigned', ['assignedEditorId'])
+@Index('idx_dictionary_sources_volume', ['volumeId'])
 export class DictionarySourceEntity implements DictionarySource {
   @PrimaryGeneratedColumn('uuid') id: string;
   @Column({ type: 'varchar', length: 500, nullable: true }) title: string | null;
@@ -31,6 +33,10 @@ export class DictionarySourceEntity implements DictionarySource {
   @Column({ name: 'assigned_editor_id', type: 'uuid', nullable: true }) assignedEditorId: string | null;
   @ManyToOne(() => UserEntity, { nullable: true, onDelete: 'SET NULL' })
   @JoinColumn({ name: 'assigned_editor_id' }) assignedEditor: UserEntity | null;
+
+  @Column({ name: 'volume_id', type: 'uuid', nullable: true }) volumeId: string | null;
+  @ManyToOne(() => VolumeEntity, (v) => v.sources, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'volume_id' }) volume: VolumeEntity | null;
 
   @OneToMany(() => LexicalEntryEntity, (e) => e.source) entries: LexicalEntryEntity[];
 

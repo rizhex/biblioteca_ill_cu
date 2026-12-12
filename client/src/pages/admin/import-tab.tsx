@@ -1,12 +1,14 @@
 import { useState, type ChangeEvent, type DragEvent } from 'react';
 import { FileUp, Loader2, UploadCloud } from 'lucide-react';
-import { Card, Button } from '@/components/ui/primitives';
-import { useImportXml } from '@/features/lexicon/hooks';
+import { Card, Button, Field, Select } from '@/components/ui/primitives';
+import { useImportXml, useVolumes } from '@/features/lexicon/hooks';
 import { cn } from '@/lib/utils';
 
 export function ImportTab() {
   const [file, setFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
+  const [volumeId, setVolumeId] = useState<string>('');
+  const { data: volumes = [] } = useVolumes();
   const importMut = useImportXml();
 
   function handleFiles(files: FileList | null) {
@@ -28,8 +30,9 @@ export function ImportTab() {
 
   async function doImport() {
     if (!file) return;
-    await importMut.mutateAsync(file);
+    await importMut.mutateAsync({ file, volumeId: volumeId || null });
     setFile(null);
+    // conservamos volumeId: suele importarse varios archivos del mismo volumen
   }
 
   return (
@@ -40,6 +43,23 @@ export function ImportTab() {
           Si el archivo ya existe (mismo nombre), las entradas no editadas se
           actualizan y las editadas se respetan. Las nuevas se añaden.
         </p>
+
+        <div className="mt-4 max-w-md">
+          <Field label="Volumen destino">
+            <Select value={volumeId} onChange={(e) => setVolumeId(e.target.value)}>
+              <option value="">— Volumen por defecto (Vol. II) —</option>
+              {volumes.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.title} ({v.slug})
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Por defecto los diccionarios TLEAM se asignan al Volumen II. Para el
+            Volumen I (base de datos histórica) selecciónalo explícitamente.
+          </p>
+        </div>
 
         <div
           onDragOver={(e) => {
@@ -72,37 +92,13 @@ export function ImportTab() {
           )}
         </div>
 
-        <div className="mt-4 flex justify-end">
+        <div className="mt-6 flex justify-end">
           <Button onClick={doImport} disabled={!file || importMut.isPending}>
-            {importMut.isPending && <Loader2 size={16} className="animate-spin" />}
-            {importMut.isPending ? 'Importando…' : 'Importar'}
+            {importMut.isPending && <Loader2 size={14} className="animate-spin" />}
+            Importar
           </Button>
         </div>
       </Card>
-
-      {importMut.data && (
-        <Card>
-          <h3 className="font-semibold">Resultado</h3>
-          <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div>
-              <dt className="text-xs text-muted-foreground">Creadas</dt>
-              <dd className="font-serif text-2xl font-semibold">{importMut.data.entriesCreated}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Actualizadas</dt>
-              <dd className="font-serif text-2xl font-semibold">{importMut.data.entriesUpdated}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Respetadas</dt>
-              <dd className="font-serif text-2xl font-semibold">{importMut.data.entriesSkipped}</dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted-foreground">Duración</dt>
-              <dd className="font-serif text-2xl font-semibold">{importMut.data.durationMs}ms</dd>
-            </div>
-          </dl>
-        </Card>
-      )}
     </div>
   );
 }

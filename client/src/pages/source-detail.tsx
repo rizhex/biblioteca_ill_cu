@@ -64,9 +64,18 @@ export function SourceDetailPage() {
   return (
     <div className="space-y-6 animate-fade-in">
       <div>
-        <Link to="/sources" className="text-sm text-muted-foreground hover:text-foreground">
-          ← Diccionarios
-        </Link>
+        {source.volumeSlug && source.volumeTitle ? (
+          <Link
+            to={`/tesoro/volumes/${source.volumeSlug}`}
+            className="text-sm text-muted-foreground hover:text-foreground"
+          >
+            ← {source.volumeTitle}
+          </Link>
+        ) : (
+          <Link to="/tesoro/sources" className="text-sm text-muted-foreground hover:text-foreground">
+            ← Diccionarios
+          </Link>
+        )}
         <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="font-serif text-3xl font-semibold tracking-tight">
@@ -92,12 +101,12 @@ export function SourceDetailPage() {
             </Button>
             {canEdit && (
               <>
-                <Link to={`/sources/${id}/entries/new`}>
+                <Link to={`/tesoro/sources/${id}/entries/new`}>
                   <Button variant="secondary" size="sm">
                     <Plus size={14} /> Nueva entrada
                   </Button>
                 </Link>
-                <Link to={`/sources/${id}/edit`}>
+                <Link to={`/tesoro/sources/${id}/edit`}>
                   <Button size="sm">
                     <Pencil size={14} /> Editar
                   </Button>
@@ -140,7 +149,7 @@ export function SourceDetailPage() {
                 {entries.data.map((e) => (
                   <li key={e.id}>
                     <Link
-                      to={`/entries/${e.id}`}
+                      to={`/tesoro/entries/${e.id}`}
                       className="block px-5 py-3 transition hover:bg-muted/50"
                     >
                       <div className="flex items-center gap-3">

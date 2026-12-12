@@ -26,9 +26,9 @@ export class LexiconController {
   ) {}
 
   @Public() @Get('sources')
-  @ApiOperation({ summary: 'Lista de diccionarios' })
-  listSources(): Promise<SourceListItemDto[]> {
-    return this.queryService.listSources();
+  @ApiOperation({ summary: 'Lista de diccionarios (opcionalmente filtrada por volumen)' })
+  listSources(@Query('volumeId') volumeId?: string): Promise<SourceListItemDto[]> {
+    return this.queryService.listSources(volumeId || undefined);
   }
 
   @Public() @Get('sources/:id')

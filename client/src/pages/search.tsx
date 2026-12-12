@@ -79,7 +79,7 @@ export function SearchPage() {
             {results.map((r) => (
               <li key={r.headwordId}>
                 <Link
-                  to={`/entries/${r.entryId}`}
+                  to={`/tesoro/entries/${r.entryId}`}
                   className="block px-5 py-4 transition hover:bg-muted/50"
                 >
                   <div className="flex items-start justify-between gap-4">
@@ -108,7 +108,7 @@ export function SearchPage() {
 
                     <div className="flex flex-col items-end gap-1 shrink-0 text-right">
                       <Link
-                        to={`/sources/${r.sourceId}`}
+                        to={`/tesoro/sources/${r.sourceId}`}
                         onClick={(e) => e.stopPropagation()}
                         className="rounded-full bg-secondary px-2.5 py-0.5 text-[10px] font-medium text-secondary-foreground hover:bg-secondary/80"
                         title="Ver diccionario"
