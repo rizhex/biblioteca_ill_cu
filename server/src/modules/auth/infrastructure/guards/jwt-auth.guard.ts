@@ -16,11 +16,6 @@ const ACTIVE_CACHE_TTL_MS = 60_000;
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
-  /**
-   * Caché en memoria del estado isActive por userId.
-   * Trade-off: hasta 60s de staleness al desactivar/reactivar.
-   * Evita un SELECT por cada request.
-   */
   private readonly activeCache = new Map<string, ActiveCacheEntry>();
 
   constructor(
@@ -36,10 +31,27 @@ export class JwtAuthGuard implements CanActivate {
         context.getClass(),
       ]) ?? false;
 
-    if (isPublic) return true;
-
     const req = context.switchToHttp().getRequest();
     const authHeader: string | undefined = req.headers?.authorization;
+
+    if (isPublic) {
+      // Auth opcional: si hay token válido, setear req.user. Nunca lanza.
+      if (authHeader?.startsWith('Bearer ')) {
+        const token = authHeader.slice('Bearer '.length).trim();
+        if (token) {
+          try {
+            const payload = await this.jwtService.verifyAsync<JwtPayload>(token);
+            const isActive = await this.isUserActive(payload.sub);
+            if (isActive) req.user = payload;
+          } catch {
+            // Token inválido o expirado → ignorar, tratar como guest
+          }
+        }
+      }
+      return true;
+    }
+
+    // Ruta protegida
     if (!authHeader?.startsWith('Bearer ')) {
       throw new UnauthorizedException('Falta el token Bearer');
     }
@@ -53,11 +65,8 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Token inválido o expirado');
     }
 
-    // Defensa: el token puede ser válido pero el usuario pudo ser desactivado.
     const isActive = await this.isUserActive(payload.sub);
-    if (!isActive) {
-      throw new UnauthorizedException('Usuario desactivado');
-    }
+    if (!isActive) throw new UnauthorizedException('Usuario desactivado');
 
     req.user = payload;
     return true;
@@ -67,13 +76,9 @@ export class JwtAuthGuard implements CanActivate {
     const now = Date.now();
     const cached = this.activeCache.get(userId);
     if (cached && cached.expiresAt > now) return cached.isActive;
-
     const user = await this.users.findById(userId);
     const isActive = !!user?.isActive;
-    this.activeCache.set(userId, {
-      isActive,
-      expiresAt: now + ACTIVE_CACHE_TTL_MS,
-    });
+    this.activeCache.set(userId, { isActive, expiresAt: now + ACTIVE_CACHE_TTL_MS });
     return isActive;
   }
 }

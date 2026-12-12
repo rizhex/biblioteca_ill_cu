@@ -9,14 +9,19 @@ import {
 export class LexiconQueryService {
   constructor(private readonly dataSource: DataSource) {}
 
-  async listSources(volumeId?: string): Promise<SourceListItemDto[]> {
+  async listSources(volumeId?: string, includeUnpublished = false): Promise<SourceListItemDto[]> {
     const params: any[] = [];
-    const whereVolume = volumeId ? `WHERE ds.volume_id = $${params.push(volumeId)}` : '';
+    const clauses: string[] = [];
+    if (volumeId) clauses.push(`ds.volume_id = $${params.push(volumeId)}`);
+    if (!includeUnpublished) clauses.push(`ds.is_published = true`);
+    const where = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
+
     const rows: any[] = await this.dataSource.query(
       `SELECT
          ds.id, ds.title, ds."fullTitle" AS "fullTitle", ds.file_name AS "fileName",
          ds.assigned_editor_id AS "assignedEditorId",
          ds.volume_id AS "volumeId",
+         ds.is_published AS "isPublished",
          v.slug AS "volumeSlug", v.title AS "volumeTitle",
          ds.created_at AS "createdAt",
          COUNT(DISTINCT le.id) AS "entryCount",
@@ -27,7 +32,7 @@ export class LexiconQueryService {
        LEFT JOIN lexical_entries le ON le.source_id = ds.id
        LEFT JOIN headwords h ON h.entry_id = le.id
        LEFT JOIN senses s ON s.entry_id = le.id
-       ${whereVolume}
+       ${where}
        GROUP BY ds.id, v.id
        ORDER BY COALESCE(ds.title, ds.file_name) ASC`,
       params,
@@ -41,6 +46,7 @@ export class LexiconQueryService {
       volumeId: r.volumeId ?? null,
       volumeSlug: r.volumeSlug ?? null,
       volumeTitle: r.volumeTitle ?? null,
+      isPublished: !!r.isPublished,
       entryCount: Number(r.entryCount),
       headwordCount: Number(r.headwordCount),
       senseCount: Number(r.senseCount),
@@ -48,13 +54,15 @@ export class LexiconQueryService {
     }));
   }
 
-  async getSource(id: string): Promise<SourceDetailDto> {
+  async getSource(id: string, includeUnpublished = false): Promise<SourceDetailDto> {
+    const publishedFilter = includeUnpublished ? '' : 'AND ds.is_published = true';
     const [row] = (await this.dataSource.query(
       `SELECT
          ds.*, ds.file_name AS "fileName",
          ds."fullTitle" AS "fullTitle",
          ds.assigned_editor_id AS "assignedEditorId",
          ds.volume_id AS "volumeId",
+         ds.is_published AS "isPublished",
          v.slug AS "volumeSlug", v.title AS "volumeTitle",
          COUNT(DISTINCT le.id) AS "entryCount",
          COUNT(DISTINCT h.id)  AS "headwordCount",
@@ -64,7 +72,7 @@ export class LexiconQueryService {
        LEFT JOIN lexical_entries le ON le.source_id = ds.id
        LEFT JOIN headwords h ON h.entry_id = le.id
        LEFT JOIN senses s ON s.entry_id = le.id
-       WHERE ds.id = $1
+       WHERE ds.id = $1 ${publishedFilter}
        GROUP BY ds.id, v.id`,
       [id],
     )) as any[];
@@ -76,6 +84,7 @@ export class LexiconQueryService {
       volumeId: row.volumeId ?? null,
       volumeSlug: row.volumeSlug ?? null,
       volumeTitle: row.volumeTitle ?? null,
+      isPublished: !!row.isPublished,
       entryCount: Number(row.entryCount),
       headwordCount: Number(row.headwordCount),
       senseCount: Number(row.senseCount),
@@ -91,18 +100,14 @@ export class LexiconQueryService {
     };
   }
 
-  /**
-   * Sin `q`: solo entradas de primer nivel (padres).
-   * Con `q`: busca en TODAS las entradas (padres + sub-entradas), y cada
-   * resultado indica con `parentId` si es una sub-entrada.
-   */
   async listEntries(
     sourceId: string,
     page: number,
     limit: number,
     q?: string,
+    includeUnpublished = false,
   ): Promise<PaginatedEntriesDto> {
-    await this.getSource(sourceId);
+    await this.getSource(sourceId, includeUnpublished);
     const offset = (page - 1) * limit;
     const params: any[] = [sourceId];
     const qActive = q && q.trim();
@@ -164,17 +169,23 @@ export class LexiconQueryService {
     };
   }
 
-  async getEntry(entryId: string): Promise<EntryDetailDto> {
+  async getEntry(entryId: string, includeUnpublished = false): Promise<EntryDetailDto> {
     const [entry] = (await this.dataSource.query(
       `SELECT e.id, e.source_id AS "sourceId", e.external_id AS "externalId",
               e.parent_id AS "parentId", e.info_text AS "infoText",
               e.manually_edited AS "manuallyEdited",
+              ds.is_published AS "sourceIsPublished",
               (SELECT string_agg(h.display_form, ', ' ORDER BY h.position)
                  FROM headwords h WHERE h.entry_id = e.parent_id) AS "parentHeadword"
-         FROM lexical_entries e WHERE e.id = $1`,
+         FROM lexical_entries e
+         JOIN dictionary_sources ds ON ds.id = e.source_id
+         WHERE e.id = $1`,
       [entryId],
     )) as any[];
     if (!entry) throw new NotFoundException(`Entry ${entryId} no encontrada`);
+    if (!includeUnpublished && !entry.sourceIsPublished) {
+      throw new NotFoundException(`Entry ${entryId} no encontrada`);
+    }
 
     const headwordsRows: any[] = await this.dataSource.query(
       `SELECT id, display_form AS "displayForm", reg_form AS "regForm"
@@ -268,9 +279,11 @@ export class LexiconQueryService {
       manuallyEdited: !!entry.manuallyEdited,
     };
   }
-  async search(q: string, limit = 20): Promise<SearchResultDto[]> {
+
+  async search(q: string, limit = 20, includeUnpublished = false): Promise<SearchResultDto[]> {
     if (!q || !q.trim()) return [];
     const trimmed = q.trim();
+    const publishedClause = includeUnpublished ? '' : 'AND ds.is_published = true';
     const rows: any[] = await this.dataSource.query(
       `SELECT h.id AS "headwordId", h.entry_id AS "entryId",
               h.display_form AS "displayForm",
@@ -287,7 +300,8 @@ export class LexiconQueryService {
          FROM headwords h
          JOIN lexical_entries le ON le.id = h.entry_id
          JOIN dictionary_sources ds ON ds.id = le.source_id
-        WHERE h.display_form % $1 OR h.display_form ILIKE '%' || $1 || '%'
+        WHERE (h.display_form % $1 OR h.display_form ILIKE '%' || $1 || '%')
+          ${publishedClause}
         ORDER BY similarity(h.display_form, $1) DESC, h.display_form ASC
         LIMIT $2`,
       [trimmed, limit],
@@ -306,19 +320,28 @@ export class LexiconQueryService {
     }));
   }
 
-  async autocomplete(q: string, limit = 10): Promise<{ id: string; displayForm: string; entryId: string }[]> {
+  async autocomplete(
+    q: string,
+    limit = 10,
+    includeUnpublished = false,
+  ): Promise<{ id: string; displayForm: string; entryId: string }[]> {
     if (!q || !q.trim()) return [];
     const trimmed = q.trim();
+    const publishedClause = includeUnpublished ? '' : 'AND ds.is_published = true';
     const rows: any[] = await this.dataSource.query(
       `SELECT h.id, h.entry_id AS "entryId", h.display_form AS "displayForm"
          FROM headwords h
-        WHERE h.display_form ILIKE $1 || '%' OR h.display_form % $1
+         JOIN lexical_entries le ON le.id = h.entry_id
+         JOIN dictionary_sources ds ON ds.id = le.source_id
+        WHERE (h.display_form ILIKE $1 || '%' OR h.display_form % $1)
+          ${publishedClause}
         ORDER BY similarity(h.display_form, $1) DESC, h.display_form ASC
         LIMIT $2`,
       [trimmed, limit],
     );
     return rows.map((r) => ({ id: r.id, entryId: r.entryId, displayForm: r.displayForm }));
   }
+
   async listMarks(): Promise<Array<{
     cssClass: string;
     name: string;

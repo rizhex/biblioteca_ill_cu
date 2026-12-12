@@ -10,6 +10,7 @@ export interface SourceListItemDto {
   entryCount: number;
   headwordCount: number;
   senseCount: number;
+  isPublished: boolean;
   createdAt: string;
 }
 

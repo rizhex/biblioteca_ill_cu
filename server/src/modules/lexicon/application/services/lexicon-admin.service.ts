@@ -54,4 +54,12 @@ export class LexiconAdminService {
       order: { createdAt: 'DESC' },
     });
   }
+
+  async setSourcePublished(sourceId: string, isPublished: boolean): Promise<{ sourceId: string; isPublished: boolean }> {
+    const source = await this.sourcesRepo.findOne({ where: { id: sourceId } });
+    if (!source) throw new NotFoundException(`Source ${sourceId} no encontrado`);
+    source.isPublished = isPublished;
+    await this.sourcesRepo.save(source);
+    return { sourceId, isPublished };
+  }
 }

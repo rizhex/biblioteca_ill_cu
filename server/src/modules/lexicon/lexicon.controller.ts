@@ -15,6 +15,8 @@ import {
   SourceDetailDto, SourceListItemDto,
 } from './application/dto/lexicon-response.dto';
 import { Public } from '../auth/infrastructure/decorators/public.decorator';
+import { CurrentUser } from '../auth/infrastructure/decorators/current-user.decorator';
+import type { JwtPayload } from '../auth/infrastructure/jwt/jwt-payload.interface';
 
 @ApiTags('lexicon (public)')
 @Controller('lexicon')
@@ -27,14 +29,20 @@ export class LexiconController {
 
   @Public() @Get('sources')
   @ApiOperation({ summary: 'Lista de diccionarios (opcionalmente filtrada por volumen)' })
-  listSources(@Query('volumeId') volumeId?: string): Promise<SourceListItemDto[]> {
-    return this.queryService.listSources(volumeId || undefined);
+  listSources(
+    @Query('volumeId') volumeId: string | undefined,
+    @CurrentUser() user?: JwtPayload,
+  ): Promise<SourceListItemDto[]> {
+    return this.queryService.listSources(volumeId || undefined, !!user);
   }
 
   @Public() @Get('sources/:id')
   @ApiOperation({ summary: 'Detalle de un diccionario' })
-  getSource(@Param('id', ParseUUIDPipe) id: string): Promise<SourceDetailDto> {
-    return this.queryService.getSource(id);
+  getSource(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user?: JwtPayload,
+  ): Promise<SourceDetailDto> {
+    return this.queryService.getSource(id, !!user);
   }
 
   @Public() @Get('sources/:id/entries')
@@ -42,8 +50,9 @@ export class LexiconController {
   listEntries(
     @Param('id', ParseUUIDPipe) id: string,
     @Query() q: PaginationQueryDto,
+    @CurrentUser() user?: JwtPayload,
   ): Promise<PaginatedEntriesDto> {
-    return this.queryService.listEntries(id, q.page ?? 1, q.limit ?? 50, q.q);
+    return this.queryService.listEntries(id, q.page ?? 1, q.limit ?? 50, q.q, !!user);
   }
 
   @Public() @Get('sources/:id/export.pdf')
@@ -51,7 +60,20 @@ export class LexiconController {
   async exportPdf(
     @Param('id', ParseUUIDPipe) id: string,
     @Res() res: Response,
+    @CurrentUser() user?: JwtPayload,
   ): Promise<void> {
+    // El PDF respeta el estado de publicación: si el source es borrador
+    // y el llamador es guest, generate lanzará 404 (lo cubre el PDF service
+    // porque internamente usa la misma query del queryService... pendiente
+    // verificar). Por ahora, si no hay user y el source no está publicado,
+    // denegamos:
+    if (!user) {
+      const src = await this.queryService.getSource(id, false);
+      if (!src.isPublished) {
+        res.status(404).send();
+        return;
+      }
+    }
     const { buffer, filename } = await this.pdfService.generate(id);
     const encoded = encodeURIComponent(filename);
     res
@@ -93,20 +115,30 @@ export class LexiconController {
 
   @Public() @Get('entries/:id')
   @ApiOperation({ summary: 'Detalle de una entrada' })
-  getEntry(@Param('id', ParseUUIDPipe) id: string): Promise<EntryDetailDto> {
-    return this.queryService.getEntry(id);
+  getEntry(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user?: JwtPayload,
+  ): Promise<EntryDetailDto> {
+    return this.queryService.getEntry(id, !!user);
   }
 
   @Public() @Get('search')
   @ApiOperation({ summary: 'Búsqueda fuzzy sobre lemas' })
-  search(@Query() q: SearchQueryDto): Promise<SearchResultDto[]> {
-    return this.queryService.search(q.q, q.limit ?? 20);
+  search(
+    @Query() q: SearchQueryDto,
+    @CurrentUser() user?: JwtPayload,
+  ): Promise<SearchResultDto[]> {
+    return this.queryService.search(q.q, q.limit ?? 20, !!user);
   }
 
   @Public() @Get('autocomplete')
   @ApiOperation({ summary: 'Autocompletado de lemas' })
-  autocomplete(@Query('q') q: string, @Query('limit') limit?: string) {
+  autocomplete(
+    @Query('q') q: string,
+    @Query('limit') limit?: string,
+    @CurrentUser() user?: JwtPayload,
+  ) {
     const n = limit ? Math.min(50, Math.max(1, Number(limit))) : 10;
-    return this.queryService.autocomplete(q ?? '', n);
+    return this.queryService.autocomplete(q ?? '', n, !!user);
   }
 }

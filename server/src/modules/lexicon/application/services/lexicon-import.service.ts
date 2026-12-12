@@ -172,7 +172,7 @@ export class LexiconImportService {
       if (volumeId) existing.volumeId = volumeId;
       return manager.save(existing);
     }
-    return manager.save(manager.create(DictionarySourceEntity, { ...s, volumeId }));
+    return manager.save(manager.create(DictionarySourceEntity, { ...s, volumeId, isPublished: false }));
   }
 
   private async upsertCatalog<T extends ObjectLiteral>(

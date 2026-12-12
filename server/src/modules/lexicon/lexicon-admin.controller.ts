@@ -1,13 +1,11 @@
-import {
-  BadRequestException, Body, Controller, Delete, Param, ParseUUIDPipe, Patch, Post,
-  UploadedFile, UseInterceptors,
-} from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Param, ParseUUIDPipe, Patch, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { LexiconImportService, ImportResult } from './application/services/lexicon-import.service';
 import { LexiconAdminService } from './application/services/lexicon-admin.service';
 import { LexiconWriteService } from './application/services/lexicon-write.service';
 import { AssignEditorDto } from './application/dto/assign-editor.dto';
+import { SetPublishedDto } from './application/dto/set-published.dto';
 import { CreateVolumeDto, UpdateVolumeDto } from './application/dto/write/volume.dto';
 import { VolumeService } from './application/services/volume.service';
 import { Roles } from '../auth/infrastructure/decorators/roles.decorator';
@@ -61,6 +59,15 @@ export class LexiconAdminController {
   @ApiOperation({ summary: 'Quitar editor asignado' })
   unassignEditor(@Param('id', ParseUUIDPipe) id: string) {
     return this.adminService.unassignEditor(id);
+  }
+
+  @Patch('sources/:id/publish')
+  @ApiOperation({ summary: 'Publicar o despublicar un diccionario (admin)' })
+  setPublished(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetPublishedDto,
+  ) {
+    return this.adminService.setSourcePublished(id, dto.isPublished);
   }
 
   @Delete('sources/:id')

@@ -43,6 +43,8 @@ export class DictionarySourceEntity implements DictionarySource {
 
   @OneToMany(() => LexicalEntryEntity, (e) => e.source) entries: LexicalEntryEntity[];
 
+  @Column({ name: 'is_published', type: 'boolean', default: false }) isPublished: boolean;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' }) createdAt: Date;
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' }) updatedAt: Date;
 }
