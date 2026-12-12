@@ -1,0 +1,190 @@
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import {
+  ChevronLeft, ChevronRight, CornerDownRight, Download, Pencil, Plus, ScrollText,
+} from 'lucide-react';
+import { Button } from '@/components/ui/primitives';
+import { useEntries, useExportSource, useSource } from '@/features/lexicon/hooks';
+import { useAuthStore } from '@/stores/auth.store';
+
+export function SourceDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const [params, setParams] = useSearchParams();
+  const page = Number(params.get('page') ?? '1');
+  const q = params.get('q') ?? '';
+  const user = useAuthStore((s) => s.user);
+
+  const { data: source, isLoading: loadingSource } = useSource(id);
+  const { data: entries, isLoading: loadingEntries } = useEntries(id, {
+    page, limit: 50, q: q || undefined,
+  });
+  const exp = useExportSource();
+
+  function setPage(next: number) {
+    const p = new URLSearchParams(params);
+    p.set('page', String(next));
+    setParams(p);
+  }
+  function setQuery(next: string) {
+    const p = new URLSearchParams(params);
+    if (next) p.set('q', next); else p.delete('q');
+    p.set('page', '1');
+    setParams(p);
+  }
+
+  if (loadingSource) return <p className="text-sm text-muted-foreground">Cargando…</p>;
+  if (!source) return <p className="text-sm text-destructive">Diccionario no encontrado.</p>;
+
+  const canEdit = user && (user.role === 'admin' || source.assignedEditorId === user.id);
+
+  return (
+    <div className="space-y-6 animate-fade-in">
+      <div>
+        <Link to="/sources" className="text-sm text-muted-foreground hover:text-foreground">
+          ← Diccionarios
+        </Link>
+        <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="font-serif text-3xl font-semibold tracking-tight">
+              {source.title ?? source.fileName}
+            </h1>
+            {source.fullTitle && (
+              <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{source.fullTitle}</p>
+            )}
+            <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+              <span>{source.entryCount} entradas</span>
+              <span>·</span>
+              <span>{source.headwordCount} lemas</span>
+              <span>·</span>
+              <span>{source.senseCount} acepciones</span>
+            </div>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => exp.mutate(id!)} disabled={exp.isPending}>
+              <Download size={14} /> Exportar
+            </Button>
+            {canEdit && (
+              <>
+                <Link to={`/sources/${id}/entries/new`}>
+                  <Button variant="secondary" size="sm">
+                    <Plus size={14} /> Nueva entrada
+                  </Button>
+                </Link>
+                <Link to={`/sources/${id}/edit`}>
+                  <Button size="sm">
+                    <Pencil size={14} /> Editar
+                  </Button>
+                </Link>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="relative">
+        <ScrollText size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <input
+          type="search"
+          value={q}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Filtrar entradas por lema…"
+          className="h-10 w-full rounded-md border border-border bg-card pl-9 pr-3 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
+        />
+      </div>
+
+      {q && (
+        <p className="text-xs text-muted-foreground">
+          Buscando en <strong>todas las entradas</strong> (incluyendo sub-entradas).
+          Las sub-entradas se marcan con un badge.
+        </p>
+      )}
+
+      {loadingEntries && <p className="text-sm text-muted-foreground">Cargando entradas…</p>}
+
+      {entries && (
+        <>
+          <div className="overflow-hidden rounded-xl border border-border bg-card">
+            {entries.data.length === 0 ? (
+              <div className="p-12 text-center text-sm text-muted-foreground">
+                No hay entradas{q ? ' que coincidan con el filtro' : ''}.
+              </div>
+            ) : (
+              <ul className="divide-y divide-border">
+                {entries.data.map((e) => (
+                  <li key={e.id}>
+                    <Link
+                      to={`/entries/${e.id}`}
+                      className="block px-5 py-3 transition hover:bg-muted/50"
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="font-serif text-lg font-medium shrink-0">
+                          {e.headwords.join(', ') || <em className="text-muted-foreground">—</em>}
+                        </span>
+
+                        {e.parentId && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
+                            <CornerDownRight size={10} />
+                            sub-entrada
+                          </span>
+                        )}
+
+                        <span className="text-xs text-muted-foreground">
+                          {e.senseCount} {e.senseCount === 1 ? 'acepción' : 'acepciones'}
+                        </span>
+
+                        {e.manuallyEdited && (
+                          <span className="rounded-full bg-edit-bg px-2 py-0.5 text-[10px] font-medium text-edit-fg">
+                            editada
+                          </span>
+                        )}
+
+                        {e.childrenCount > 0 && (
+                          <span className="rounded-full bg-primary/5 px-2 py-0.5 text-[10px] font-medium text-primary">
+                            {e.childrenCount} sub-entrada{e.childrenCount === 1 ? '' : 's'}
+                          </span>
+                        )}
+
+                        <ChevronRight size={14} className="ml-auto text-muted-foreground shrink-0" />
+                      </div>
+
+                      {e.definitionPreview && (
+                        <p className="mt-1 line-clamp-1 text-sm text-muted-foreground">
+                          {e.definitionPreview}
+                        </p>
+                      )}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+
+          {entries.totalPages > 1 && (
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">
+                Página {entries.page} de {entries.totalPages} · {entries.total} entradas
+              </span>
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage(Math.max(1, entries.page - 1))}
+                  disabled={entries.page <= 1}
+                >
+                  <ChevronLeft size={14} /> Anterior
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setPage(Math.min(entries.totalPages, entries.page + 1))}
+                  disabled={entries.page >= entries.totalPages}
+                >
+                  Siguiente <ChevronRight size={14} />
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

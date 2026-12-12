@@ -1,0 +1,96 @@
+export interface SourceListItem {
+  id: string;
+  title: string | null;
+  fullTitle: string | null;
+  fileName: string | null;
+  assignedEditorId: string | null;
+  entryCount: number;
+  headwordCount: number;
+  senseCount: number;
+  createdAt: string;
+}
+
+export interface SourceDetail extends SourceListItem {
+  publisher: string | null;
+  publishingPlace: string | null;
+  publishingDate: string | null;
+  dictEdition: string | null;
+  dictSrcUrl: string | null;
+  geoIso: string | null;
+  remarks: string | null;
+  description: string | null;
+}
+
+export interface EntryListItem {
+  id: string;
+  externalId: string | null;
+  parentId: string | null;
+  headwords: string[];
+  infoText: string | null;
+  senseCount: number;
+  manuallyEdited: boolean;
+  childrenCount: number;
+}
+
+export interface PaginatedEntries {
+  data: EntryListItem[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface HeadwordDto {
+  id: string;
+  displayForm: string;
+  regForm: string | null;
+}
+
+export interface CrossReferenceDto {
+  id: string;
+  text: string;
+  targetHeadwordId: string | null;
+}
+
+export interface SenseDto {
+  id: string;
+  senseNumber: number;
+  grammaticalCategory: string | null;
+  semanticCategory: string | null;
+  geographicUsage: string | null;
+  definitionText: string | null;
+  etymology: string | null;
+  crossReferences: CrossReferenceDto[];
+}
+
+export interface ChildEntryDto {
+  id: string;
+  displayForm: string;
+  senseCount: number;
+}
+
+export interface EntryDetail {
+  id: string;
+  sourceId: string;
+  externalId: string | null;
+  parentId: string | null;
+  parentHeadword: string | null;
+  headwords: HeadwordDto[];
+  infoText: string | null;
+  senses: SenseDto[];
+  children: ChildEntryDto[];
+  manuallyEdited: boolean;
+}
+
+export interface SearchResult {
+  headwordId: string;
+  entryId: string;
+  displayForm: string;
+  similarity: number;
+  parentId: string | null;
+  parentHeadword: string | null;
+  sourceId: string;
+  sourceTitle: string | null;
+  sourceFileName: string | null;
+  definitionPreview: string | null;
+}

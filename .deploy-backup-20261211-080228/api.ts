@@ -1,0 +1,201 @@
+import { api } from '@/lib/api';
+import type {
+  EntryDetail,
+  PaginatedEntries,
+  SearchResult,
+  SourceDetail,
+  SourceListItem,
+} from './types';
+
+export const lexiconApi = {
+  listSources: () => api<SourceListItem[]>('/lexicon/sources'),
+
+  getSource: (id: string) => api<SourceDetail>(`/lexicon/sources/${id}`),
+
+  listEntries: (sourceId: string, params: { page?: number; limit?: number; q?: string }) => {
+    const qs = new URLSearchParams();
+    if (params.page) qs.set('page', String(params.page));
+    if (params.limit) qs.set('limit', String(params.limit));
+    if (params.q) qs.set('q', params.q);
+    const suffix = qs.toString() ? `?${qs.toString()}` : '';
+    return api<PaginatedEntries>(`/lexicon/sources/${sourceId}/entries${suffix}`);
+  },
+
+  getEntry: (id: string) => api<EntryDetail>(`/lexicon/entries/${id}`),
+
+  search: (q: string, limit = 20) =>
+    api<SearchResult[]>(`/lexicon/search?q=${encodeURIComponent(q)}&limit=${limit}`),
+
+  autocomplete: (q: string, limit = 8) =>
+    api<Array<{ id: string; entryId: string; displayForm: string }>>(
+      `/lexicon/autocomplete?q=${encodeURIComponent(q)}&limit=${limit}`,
+    ),
+
+  myAssignments: () => api<SourceListItem[]>('/lexicon/me/assignments'),
+};
+
+import { apiBlob, triggerDownload } from '@/lib/api';
+
+// ---- tipos adicionales ----
+export interface ImportResult {
+  sourceId: string;
+  entriesCreated: number;
+  entriesUpdated: number;
+  entriesSkipped: number;
+  headwords: number;
+  senses: number;
+  crossReferences: number;
+  crossReferencesResolved: number;
+  durationMs: number;
+}
+
+export interface CreateEntryDto {
+  headword: string;
+  regForm?: string;
+  infoText?: string;
+  parentId?: string;
+}
+
+export interface UpdateEntryDto {
+  infoText?: string | null;
+}
+
+export interface CreateHeadwordDto {
+  displayForm: string;
+  regForm?: string;
+  position?: number;
+}
+
+export interface UpdateHeadwordDto {
+  displayForm?: string;
+  regForm?: string | null;
+  position?: number;
+}
+
+export interface CreateSenseDto {
+  senseNumber: number;
+  grammaticalCategory?: string;
+  semanticCategory?: string;
+  geographicUsage?: string;
+  definitionText?: string;
+  etymology?: string;
+  crossReferences?: string[];
+}
+
+export interface UpdateSenseDto {
+  senseNumber?: number;
+  grammaticalCategory?: string | null;
+  semanticCategory?: string | null;
+  geographicUsage?: string | null;
+  definitionText?: string | null;
+  etymology?: string | null;
+}
+
+export interface UpdateSourceDto {
+  title?: string | null;
+  fullTitle?: string | null;
+  publisher?: string | null;
+  publishingPlace?: string | null;
+  publishingDate?: string | null;
+  remarks?: string | null;
+  description?: string | null;
+}
+
+// ---- endpoints ----
+export const lexiconMutations = {
+  importXml: (file: File) => {
+    const fd = new FormData();
+    fd.append('file', file);
+    return api<ImportResult>('/lexicon/import', { method: 'POST', body: fd });
+  },
+
+  updateSource: (id: string, dto: UpdateSourceDto) =>
+    api(`/lexicon/sources/${id}`, { method: 'PATCH', body: JSON.stringify(dto) }),
+
+  deleteSource: (id: string) =>
+    api(`/lexicon/sources/${id}`, { method: 'DELETE' }),
+
+  assignEditor: (sourceId: string, userId: string) =>
+    api(`/lexicon/sources/${sourceId}/assign`, {
+      method: 'POST',
+      body: JSON.stringify({ userId }),
+    }),
+
+  unassignEditor: (sourceId: string) =>
+    api(`/lexicon/sources/${sourceId}/assign`, { method: 'DELETE' }),
+
+  async exportSource(sourceId: string): Promise<void> {
+    const { blob, filename } = await apiBlob(`/lexicon/sources/${sourceId}/export`);
+    triggerDownload(blob, filename ?? `export-${sourceId}.xml`);
+  },
+
+  createEntry: (sourceId: string, dto: CreateEntryDto) =>
+    api<{ id: string }>(`/lexicon/sources/${sourceId}/entries`, {
+      method: 'POST',
+      body: JSON.stringify(dto),
+    }),
+
+  updateEntry: (entryId: string, dto: UpdateEntryDto) =>
+    api(`/lexicon/entries/${entryId}`, { method: 'PATCH', body: JSON.stringify(dto) }),
+
+  deleteEntry: (entryId: string) =>
+    api(`/lexicon/entries/${entryId}`, { method: 'DELETE' }),
+
+  createHeadword: (entryId: string, dto: CreateHeadwordDto) =>
+    api(`/lexicon/entries/${entryId}/headwords`, {
+      method: 'POST',
+      body: JSON.stringify(dto),
+    }),
+
+  updateHeadword: (headwordId: string, dto: UpdateHeadwordDto) =>
+    api(`/lexicon/headwords/${headwordId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(dto),
+    }),
+
+  deleteHeadword: (headwordId: string) =>
+    api(`/lexicon/headwords/${headwordId}`, { method: 'DELETE' }),
+
+  createSense: (entryId: string, dto: CreateSenseDto) =>
+    api(`/lexicon/entries/${entryId}/senses`, {
+      method: 'POST',
+      body: JSON.stringify(dto),
+    }),
+
+  updateSense: (senseId: string, dto: UpdateSenseDto) =>
+    api(`/lexicon/senses/${senseId}`, { method: 'PATCH', body: JSON.stringify(dto) }),
+
+  deleteSense: (senseId: string) =>
+    api(`/lexicon/senses/${senseId}`, { method: 'DELETE' }),
+
+  createCrossReference: (senseId: string, targetText: string) =>
+    api(`/lexicon/senses/${senseId}/cross-references`, {
+      method: 'POST',
+      body: JSON.stringify({ targetText }),
+    }),
+
+  deleteCrossReference: (refId: string) =>
+    api(`/lexicon/cross-references/${refId}`, { method: 'DELETE' }),
+};
+
+// ---- catálogos ----
+export interface CatalogEntry {
+  id: string;
+  code: string;
+  label: string;
+}
+
+export interface CatalogsResponse {
+  grammatical: CatalogEntry[];
+  semantic: CatalogEntry[];
+  geographic: CatalogEntry[];
+}
+
+export const lexiconCatalogsApi = {
+  list: () => api<CatalogsResponse>('/lexicon/catalogs'),
+  createSemantic: (code: string) =>
+    api<CatalogEntry>('/lexicon/catalogs/semantic', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    }),
+};

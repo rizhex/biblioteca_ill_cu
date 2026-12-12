@@ -1,0 +1,309 @@
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { lexiconApi } from './api';
+
+export function useSources() {
+  return useQuery({
+    queryKey: ['lexicon', 'sources'],
+    queryFn: lexiconApi.listSources,
+  });
+}
+
+export function useSource(id: string | undefined) {
+  return useQuery({
+    queryKey: ['lexicon', 'source', id],
+    queryFn: () => lexiconApi.getSource(id!),
+    enabled: !!id,
+  });
+}
+
+export function useEntries(
+  sourceId: string | undefined,
+  params: { page: number; limit: number; q?: string },
+) {
+  return useQuery({
+    queryKey: ['lexicon', 'entries', sourceId, params],
+    queryFn: () => lexiconApi.listEntries(sourceId!, params),
+    enabled: !!sourceId,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useEntry(id: string | undefined) {
+  return useQuery({
+    queryKey: ['lexicon', 'entry', id],
+    queryFn: () => lexiconApi.getEntry(id!),
+    enabled: !!id,
+  });
+}
+
+export function useSearch(q: string, limit = 20) {
+  return useQuery({
+    queryKey: ['lexicon', 'search', q, limit],
+    queryFn: () => lexiconApi.search(q, limit),
+    enabled: q.trim().length >= 2,
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useMyAssignments() {
+  return useQuery({
+    queryKey: ['lexicon', 'me', 'assignments'],
+    queryFn: lexiconApi.myAssignments,
+  });
+}
+
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+import { lexiconMutations } from './api';
+
+function errMsg(err: unknown, fallback: string): string {
+  const m = (err as { message?: string })?.message;
+  return m ?? fallback;
+}
+
+export function useImportXml() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: lexiconMutations.importXml,
+    onSuccess: (r) => {
+      qc.invalidateQueries({ queryKey: ['lexicon', 'sources'] });
+      toast.success(
+        `Importado: ${r.entriesCreated} nuevas, ${r.entriesUpdated} actualizadas, ${r.entriesSkipped} respetadas`,
+      );
+    },
+    onError: (e) => toast.error(errMsg(e, 'Error al importar XML')),
+  });
+}
+
+export function useUpdateSource(sourceId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: Parameters<typeof lexiconMutations.updateSource>[1]) =>
+      lexiconMutations.updateSource(sourceId, dto),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['lexicon', 'source', sourceId] });
+      qc.invalidateQueries({ queryKey: ['lexicon', 'sources'] });
+      toast.success('Diccionario actualizado');
+    },
+    onError: (e) => toast.error(errMsg(e, 'Error al actualizar')),
+  });
+}
+
+export function useDeleteSource() {
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  return useMutation({
+    mutationFn: lexiconMutations.deleteSource,
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['lexicon', 'sources'] });
+      toast.success('Diccionario eliminado');
+      navigate('/sources');
+    },
+    onError: (e) => toast.error(errMsg(e, 'Error al eliminar')),
+  });
+}
+
+export function useAssignEditor() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ sourceId, userId }: { sourceId: string; userId: string }) =>
+      lexiconMutations.assignEditor(sourceId, userId),
+    onSuccess: (_, vars) => {
+      qc.invalidateQueries({ queryKey: ['lexicon', 'source', vars.sourceId] });
+      qc.invalidateQueries({ queryKey: ['lexicon', 'sources'] });
+      toast.success('Editor asignado');
+    },
+    onError: (e) => toast.error(errMsg(e, 'Error al asignar')),
+  });
+}
+
+export function useUnassignEditor() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (sourceId: string) => lexiconMutations.unassignEditor(sourceId),
+    onSuccess: (_, sourceId) => {
+      qc.invalidateQueries({ queryKey: ['lexicon', 'source', sourceId] });
+      qc.invalidateQueries({ queryKey: ['lexicon', 'sources'] });
+      toast.success('Editor desasignado');
+    },
+    onError: (e) => toast.error(errMsg(e, 'Error al desasignar')),
+  });
+}
+
+export function useExportSource() {
+  return useMutation({
+    mutationFn: (sourceId: string) => lexiconMutations.exportSource(sourceId),
+    onSuccess: () => toast.success('Exportación lista'),
+    onError: (e) => toast.error(errMsg(e, 'Error al exportar')),
+  });
+}
+
+export function useCreateEntry(sourceId: string) {
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  return useMutation({
+    mutationFn: (dto: Parameters<typeof lexiconMutations.createEntry>[1]) =>
+      lexiconMutations.createEntry(sourceId, dto),
+    onSuccess: (entry) => {
+      qc.invalidateQueries({ queryKey: ['lexicon', 'entries', sourceId] });
+      qc.invalidateQueries({ queryKey: ['lexicon', 'source', sourceId] });
+      toast.success('Entrada creada');
+      navigate(`/entries/${entry.id}/edit`);
+    },
+    onError: (e) => toast.error(errMsg(e, 'Error al crear entrada')),
+  });
+}
+
+export function useUpdateEntry(entryId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: Parameters<typeof lexiconMutations.updateEntry>[1]) =>
+      lexiconMutations.updateEntry(entryId, dto),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['lexicon', 'entry', entryId] });
+      toast.success('Entrada actualizada');
+    },
+    onError: (e) => toast.error(errMsg(e, 'Error al actualizar')),
+  });
+}
+
+export function useDeleteEntry(entryId: string, sourceId: string) {
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  return useMutation({
+    mutationFn: () => lexiconMutations.deleteEntry(entryId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['lexicon', 'entries', sourceId] });
+      qc.invalidateQueries({ queryKey: ['lexicon', 'source', sourceId] });
+      toast.success('Entrada eliminada');
+      navigate(`/sources/${sourceId}`);
+    },
+    onError: (e) => toast.error(errMsg(e, 'Error al eliminar')),
+  });
+}
+
+export function useCreateHeadword(entryId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: Parameters<typeof lexiconMutations.createHeadword>[1]) =>
+      lexiconMutations.createHeadword(entryId, dto),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['lexicon', 'entry', entryId] });
+      toast.success('Lema añadido');
+    },
+    onError: (e) => toast.error(errMsg(e, 'Error al añadir lema')),
+  });
+}
+
+export function useUpdateHeadword(entryId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, dto }: { id: string; dto: Parameters<typeof lexiconMutations.updateHeadword>[1] }) =>
+      lexiconMutations.updateHeadword(id, dto),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['lexicon', 'entry', entryId] });
+      toast.success('Lema actualizado');
+    },
+    onError: (e) => toast.error(errMsg(e, 'Error al actualizar lema')),
+  });
+}
+
+export function useDeleteHeadword(entryId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (headwordId: string) => lexiconMutations.deleteHeadword(headwordId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['lexicon', 'entry', entryId] });
+      toast.success('Lema eliminado');
+    },
+    onError: (e) => toast.error(errMsg(e, 'Error al eliminar lema')),
+  });
+}
+
+export function useCreateSense(entryId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (dto: Parameters<typeof lexiconMutations.createSense>[1]) =>
+      lexiconMutations.createSense(entryId, dto),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['lexicon', 'entry', entryId] });
+      toast.success('Acepción añadida');
+    },
+    onError: (e) => toast.error(errMsg(e, 'Error al añadir acepción')),
+  });
+}
+
+export function useUpdateSense(entryId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, dto }: { id: string; dto: Parameters<typeof lexiconMutations.updateSense>[1] }) =>
+      lexiconMutations.updateSense(id, dto),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['lexicon', 'entry', entryId] });
+      toast.success('Acepción actualizada');
+    },
+    onError: (e) => toast.error(errMsg(e, 'Error al actualizar acepción')),
+  });
+}
+
+export function useDeleteSense(entryId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (senseId: string) => lexiconMutations.deleteSense(senseId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['lexicon', 'entry', entryId] });
+      toast.success('Acepción eliminada');
+    },
+    onError: (e) => toast.error(errMsg(e, 'Error al eliminar acepción')),
+  });
+}
+
+export function useCreateCrossReference(entryId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ senseId, targetText }: { senseId: string; targetText: string }) =>
+      lexiconMutations.createCrossReference(senseId, targetText),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['lexicon', 'entry', entryId] });
+      toast.success('Referencia añadida');
+    },
+    onError: (e) => toast.error(errMsg(e, 'Error al añadir referencia')),
+  });
+}
+
+export function useDeleteCrossReference(entryId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (refId: string) => lexiconMutations.deleteCrossReference(refId),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['lexicon', 'entry', entryId] });
+      toast.success('Referencia eliminada');
+    },
+    onError: (e) => toast.error(errMsg(e, 'Error al eliminar referencia')),
+  });
+}
+
+// ---- catálogos ----
+import { lexiconCatalogsApi, type CatalogsResponse } from './api';
+
+export function useCatalogs() {
+  return useQuery<CatalogsResponse>({
+    queryKey: ['lexicon', 'catalogs'],
+    queryFn: lexiconCatalogsApi.list,
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useCreateSemanticCategory() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (code: string) => lexiconCatalogsApi.createSemantic(code),
+    onSuccess: (created) => {
+      qc.invalidateQueries({ queryKey: ['lexicon', 'catalogs'] });
+      toast.success(`Categoría "${created.label}" añadida`);
+    },
+    onError: (e) =>
+      toast.error((e as { message?: string }).message ?? 'Error al crear categoría'),
+  });
+}
