@@ -29,6 +29,8 @@ export class LexicalEntryEntity implements LexicalEntry {
   @Column({ name: 'raw_xml', type: 'text', nullable: true }) rawXml: string | null;
   @Column({ name: 'manually_edited', type: 'boolean', default: false }) manuallyEdited: boolean;
 
+  @Column({ name: 'legacy_id', type: 'bigint', nullable: true }) legacyId: string | null;
+
   @OneToMany(() => HeadwordEntity, (h) => h.entry) headwords: HeadwordEntity[];
   @OneToMany(() => SenseEntity, (s) => s.entry) senses: SenseEntity[];
 

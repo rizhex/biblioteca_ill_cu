@@ -19,6 +19,8 @@ export interface DictionarySource {
   fileName: string | null;
   assignedEditorId: string | null;
   volumeId: string | null;
+  externalId: string | null;
+  authorName: string | null;
   createdAt: Date;
   updatedAt: Date;
 }

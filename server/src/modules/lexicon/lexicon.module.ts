@@ -23,6 +23,8 @@ import { LexiconController } from './lexicon.controller';
 import { LexiconEditorController } from './lexicon-editor.controller';
 import { LexiconAdminController } from './lexicon-admin.controller';
 import { LexiconVolumeController } from './lexicon-volume.controller';
+import { VolumeContentEntity } from './infrastructure/persistence/typeorm/entities/volume-content.entity';
+import { MarkEntity } from './infrastructure/persistence/typeorm/entities/mark.entity';
 import { VolumeService } from './application/services/volume.service';
 
 @Module({
@@ -38,6 +40,8 @@ import { VolumeService } from './application/services/volume.service';
       CrossReferenceEntity,
       UserEntity,
       VolumeEntity,
+      VolumeContentEntity,
+      MarkEntity,
     ]),
   ],
   controllers: [LexiconController, LexiconEditorController, LexiconAdminController, LexiconVolumeController],

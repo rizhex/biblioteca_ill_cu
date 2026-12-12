@@ -34,6 +34,9 @@ export class SenseEntity implements Sense {
 
   @Column({ name: 'definition_text', type: 'text', nullable: true }) definitionText: string | null;
   @Column({ type: 'text', nullable: true }) etymology: string | null;
+  @Column({ name: 'definition_html', type: 'text', nullable: true }) definitionHtml: string | null;
+  @Column({ name: 'usage_notes', type: 'text', nullable: true }) usageNotes: string | null;
+  @Column({ name: 'legacy_id', type: 'bigint', nullable: true }) legacyId: string | null;
 
   @OneToMany(() => CrossReferenceEntity, (c) => c.sense) crossReferences: CrossReferenceEntity[];
 

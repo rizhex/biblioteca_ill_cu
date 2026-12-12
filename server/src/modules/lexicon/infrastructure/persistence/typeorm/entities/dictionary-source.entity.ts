@@ -10,6 +10,7 @@ import { VolumeEntity } from './volume.entity';
 @Entity('dictionary_sources')
 @Index('idx_dictionary_sources_assigned', ['assignedEditorId'])
 @Index('idx_dictionary_sources_volume', ['volumeId'])
+@Index('uq_dictionary_sources_external', ['externalId'], { unique: true })
 export class DictionarySourceEntity implements DictionarySource {
   @PrimaryGeneratedColumn('uuid') id: string;
   @Column({ type: 'varchar', length: 500, nullable: true }) title: string | null;
@@ -29,6 +30,8 @@ export class DictionarySourceEntity implements DictionarySource {
   @Column({ name: 'revision_date', type: 'varchar', length: 50, nullable: true }) revisionDate: string | null;
   @Column({ type: 'text', nullable: true }) description: string | null;
   @Column({ name: 'file_name', type: 'varchar', length: 255, nullable: true }) fileName: string | null;
+  @Column({ name: 'external_id', type: 'varchar', length: 50, nullable: true }) externalId: string | null;
+  @Column({ name: 'author_name', type: 'varchar', length: 255, nullable: true }) authorName: string | null;
 
   @Column({ name: 'assigned_editor_id', type: 'uuid', nullable: true }) assignedEditorId: string | null;
   @ManyToOne(() => UserEntity, { nullable: true, onDelete: 'SET NULL' })
