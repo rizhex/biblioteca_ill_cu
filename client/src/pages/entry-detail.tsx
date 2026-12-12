@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowUpRight, CornerDownRight, MapPin, Pencil, Plus, Tag, Type } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { useEntry, useSource } from '@/features/lexicon/hooks';
+import { MarksRenderer } from '@/features/lexicon/marks-renderer';
 import { useAuthStore } from '@/stores/auth.store';
 import { cn } from '@/lib/utils';
 
@@ -103,24 +104,43 @@ export function EntryDetailPage() {
               {sense.grammaticalCategory && <Chip icon={Type} label={sense.grammaticalCategory} tone="gram" />}
               {sense.semanticCategory && <Chip icon={Tag} label={sense.semanticCategory} tone="sem" />}
               {sense.geographicUsage && <Chip icon={MapPin} label={sense.geographicUsage} tone="geo" />}
+              {sense.usageNotes && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground">
+                  {sense.usageNotes}
+                </span>
+              )}
             </div>
-            {sense.definitionText && (
+            {sense.definitionHtml ? (
+              <MarksRenderer html={sense.definitionHtml} />
+            ) : sense.definitionText ? (
               <p className="font-serif text-lg leading-relaxed">{sense.definitionText}</p>
-            )}
+            ) : null}
             {sense.etymology && (
               <p className="text-sm italic text-muted-foreground">Etim.: {sense.etymology}</p>
             )}
             {sense.crossReferences.length > 0 && (
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <span className="text-xs font-medium text-muted-foreground">Ver también:</span>
-                {sense.crossReferences.map((ref) => (
-                  <span
-                    key={ref.id}
-                    className="inline-flex items-center gap-1 rounded-full bg-ref-bg px-2.5 py-1 text-xs font-medium text-ref-fg"
-                  >
-                    {ref.text} <ArrowUpRight size={11} />
-                  </span>
-                ))}
+                {sense.crossReferences.map((ref) =>
+                  ref.targetEntryId ? (
+                    <Link
+                      key={ref.id}
+                      to={`/tesoro/entries/${ref.targetEntryId}`}
+                      className="inline-flex items-center gap-1 rounded-full bg-ref-bg px-2.5 py-1 text-xs font-medium text-ref-fg transition hover:brightness-95"
+                      title={`Ir a "${ref.text}"`}
+                    >
+                      {ref.text} <ArrowUpRight size={11} />
+                    </Link>
+                  ) : (
+                    <span
+                      key={ref.id}
+                      className="inline-flex items-center gap-1 rounded-full bg-ref-bg px-2.5 py-1 text-xs font-medium text-ref-fg"
+                      title="Remisión sin resolver"
+                    >
+                      {ref.text}
+                    </span>
+                  ),
+                )}
               </div>
             )}
           </article>

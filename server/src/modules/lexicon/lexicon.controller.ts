@@ -71,6 +71,12 @@ export class LexiconController {
     return this.catalogs.listAll();
   }
 
+  @Public() @Get('marks')
+  @ApiOperation({ summary: 'Catálogo de marcas del Tesoro (estilos y agrupación)' })
+  getMarks() {
+    return this.queryService.listMarks();
+  }
+
   @Roles(UserRole.Admin)
   @Post('catalogs/semantic')
   @ApiOperation({ summary: 'Crear nueva categoría semántica (admin)' })

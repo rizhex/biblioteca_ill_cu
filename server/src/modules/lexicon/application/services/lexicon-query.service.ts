@@ -188,6 +188,8 @@ export class LexiconQueryService {
               sc.code AS "semanticCategory",
               gu.code AS "geographicUsage",
               s.definition_text AS "definitionText",
+              s.definition_html AS "definitionHtml",
+              s.usage_notes AS "usageNotes",
               s.etymology
          FROM senses s
          LEFT JOIN grammatical_categories gc ON gc.id = s.grammatical_category_id
@@ -198,17 +200,26 @@ export class LexiconQueryService {
       [entryId],
     );
 
-    const refsBySense = new Map<string, { id: string; text: string; targetHeadwordId: string | null }[]>();
+    const refsBySense = new Map<string, { id: string; text: string; targetHeadwordId: string | null; targetEntryId: string | null }[]>();
     const senseIds = sensesRows.map((s) => s.id);
     if (senseIds.length > 0) {
       const refRows: any[] = await this.dataSource.query(
-        `SELECT id, sense_id AS "senseId", target_text AS "text", target_headword_id AS "targetHeadwordId"
-           FROM cross_references WHERE sense_id = ANY($1)`,
+        `SELECT cr.id, cr.sense_id AS "senseId", cr.target_text AS "text",
+                cr.target_headword_id AS "targetHeadwordId",
+                h.entry_id AS "targetEntryId"
+           FROM cross_references cr
+           LEFT JOIN headwords h ON h.id = cr.target_headword_id
+          WHERE cr.sense_id = ANY($1)`,
         [senseIds],
       );
       for (const r of refRows) {
         const list = refsBySense.get(r.senseId) ?? [];
-        list.push({ id: r.id, text: r.text, targetHeadwordId: r.targetHeadwordId });
+        list.push({
+          id: r.id,
+          text: r.text,
+          targetHeadwordId: r.targetHeadwordId,
+          targetEntryId: r.targetEntryId ?? null,
+        });
         refsBySense.set(r.senseId, list);
       }
     }
@@ -220,6 +231,8 @@ export class LexiconQueryService {
       semanticCategory: s.semanticCategory,
       geographicUsage: s.geographicUsage,
       definitionText: s.definitionText,
+      definitionHtml: s.definitionHtml ?? null,
+      usageNotes: s.usageNotes ?? null,
       etymology: s.etymology,
       crossReferences: refsBySense.get(s.id) ?? [],
     }));
@@ -305,5 +318,17 @@ export class LexiconQueryService {
       [trimmed, limit],
     );
     return rows.map((r) => ({ id: r.id, entryId: r.entryId, displayForm: r.displayForm }));
+  }
+  async listMarks(): Promise<Array<{
+    cssClass: string;
+    name: string;
+    styles: string | null;
+    groupKind: string;
+  }>> {
+    return this.dataSource.query(`
+      SELECT css_class AS "cssClass", name, styles, group_kind AS "groupKind"
+        FROM marks
+       ORDER BY sort_order
+    `);
   }
 }

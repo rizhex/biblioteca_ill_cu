@@ -387,3 +387,12 @@ export function useCreateGeographicUsage() {
       toast.error((e as { message?: string }).message ?? 'Error al crear zona'),
   });
 }
+
+
+export function useMarks() {
+  return useQuery({
+    queryKey: ['lexicon', 'marks'],
+    queryFn: lexiconApi.listMarks,
+    staleTime: 30 * 60_000,
+  });
+}

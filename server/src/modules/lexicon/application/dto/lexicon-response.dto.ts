@@ -48,6 +48,7 @@ export interface CrossReferenceDto {
   id: string;
   text: string;
   targetHeadwordId: string | null;
+  targetEntryId: string | null;
 }
 
 export interface SenseDto {
@@ -57,6 +58,8 @@ export interface SenseDto {
   semanticCategory: string | null;
   geographicUsage: string | null;
   definitionText: string | null;
+  definitionHtml: string | null;
+  usageNotes: string | null;
   etymology: string | null;
   crossReferences: CrossReferenceDto[];
 }

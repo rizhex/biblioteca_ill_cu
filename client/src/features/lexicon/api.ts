@@ -1,6 +1,7 @@
 import { api } from '@/lib/api';
 import type {
   EntryDetail,
+  Mark,
   PaginatedEntries,
   SearchResult,
   SourceDetail,
@@ -37,6 +38,8 @@ export const lexiconApi = {
     ),
 
   myAssignments: () => api<SourceListItem[]>('/lexicon/me/assignments'),
+
+  listMarks: () => api<Mark[]>('/lexicon/marks'),
 };
 
 export const lexiconVolumesApi = {
