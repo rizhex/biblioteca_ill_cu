@@ -47,7 +47,7 @@ function extractFrases(html: string): Frase[] {
     const after = html.slice(matchEnd);
     const nextIdx = after.search(/<span[^>]*\bdata-mark="fras"[^>]*>/);
     const restHtml = (nextIdx >= 0 ? after.slice(0, nextIdx) : after).trim();
-    result.push({ index: result.length, matchStart, matchEnd, rawText: trimmed, cleanText, restHtml });
+    result.push({ index: result.length, matchStart, matchEnd, rawText: trimmed.slice(0, 255), cleanText: cleanText.slice(0, 200), restHtml });
   }
   return result;
 }
@@ -171,7 +171,7 @@ async function main() {
           const childIds: string[] = [];
           for (let i = 0; i < frases.length; i++) {
             const f = frases[i];
-            const childExt = `${sense.entry_legacy}-fras-${i}`;
+            const childExt = `${sense.entry_legacy}-fras-${i}`.slice(0, 50);
             const expanded = expandTilde(f.cleanText, sense.headword);
 
             const existing = await pg.query<{ id: string }>(
