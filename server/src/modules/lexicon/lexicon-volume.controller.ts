@@ -3,6 +3,8 @@ import { ApiTags } from '@nestjs/swagger';
 import { VolumeService } from './application/services/volume.service';
 import { LexiconQueryService } from './application/services/lexicon-query.service';
 import { Public } from '../auth/infrastructure/decorators/public.decorator';
+import { CurrentUser } from '../auth/infrastructure/decorators/current-user.decorator';
+import type { JwtPayload } from '../auth/infrastructure/jwt/jwt-payload.interface';
 
 @ApiTags('lexicon (volumes, public)')
 @Controller('lexicon/volumes')
@@ -13,17 +15,25 @@ export class LexiconVolumeController {
   ) {}
 
   @Public() @Get()
-  list() { return this.volumes.list(); }
+  list(@CurrentUser() user?: JwtPayload) {
+    return this.volumes.list(!!user);
+  }
 
   @Public() @Get(':idOrSlug')
-  get(@Param('idOrSlug') idOrSlug: string) {
-    return this.volumes.getByIdOrSlug(idOrSlug);
+  get(
+    @Param('idOrSlug') idOrSlug: string,
+    @CurrentUser() user?: JwtPayload,
+  ) {
+    return this.volumes.getByIdOrSlug(idOrSlug, !!user);
   }
 
   @Public() @Get(':idOrSlug/sources')
-  async listSources(@Param('idOrSlug') idOrSlug: string) {
+  async listSources(
+    @Param('idOrSlug') idOrSlug: string,
+    @CurrentUser() user?: JwtPayload,
+  ) {
     const v = await this.volumes.getByIdOrSlug(idOrSlug);
-    return this.query.listSources(v.id);
+    return this.query.listSources(v.id, !!user);
   }
 
   @Public() @Get(':idOrSlug/contents')

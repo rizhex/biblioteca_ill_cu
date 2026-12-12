@@ -25,7 +25,8 @@ export class VolumeService {
     private readonly contentsRepo: Repository<VolumeContentEntity>,
   ) {}
 
-  async list(): Promise<VolumeDto[]> {
+  async list(includeUnpublished = false): Promise<VolumeDto[]> {
+    const publishedFilter = includeUnpublished ? '' : 'AND ds.is_published = true';
     const rows: any[] = await this.volumesRepo.query(`
       SELECT v.id, v.title, v.slug, v.description, v.methodology,
              v.sort_order AS "sortOrder",
@@ -33,7 +34,7 @@ export class VolumeService {
              COUNT(DISTINCT le.id)::int AS "entryCount",
              COUNT(DISTINCT s.id)::int  AS "senseCount"
         FROM volumes v
-        LEFT JOIN dictionary_sources ds ON ds.volume_id = v.id
+        LEFT JOIN dictionary_sources ds ON ds.volume_id = v.id ${publishedFilter}
         LEFT JOIN lexical_entries le   ON le.source_id = ds.id
         LEFT JOIN senses s             ON s.entry_id  = le.id
        GROUP BY v.id
@@ -42,7 +43,8 @@ export class VolumeService {
     return rows.map((r) => this.mapRow(r));
   }
 
-  async getByIdOrSlug(idOrSlug: string): Promise<VolumeDto> {
+  async getByIdOrSlug(idOrSlug: string, includeUnpublished = false): Promise<VolumeDto> {
+    const publishedFilter = includeUnpublished ? '' : 'AND ds.is_published = true';
     const rows: any[] = await this.volumesRepo.query(`
       SELECT v.id, v.title, v.slug, v.description, v.methodology,
              v.sort_order AS "sortOrder",
@@ -50,7 +52,7 @@ export class VolumeService {
              COUNT(DISTINCT le.id)::int AS "entryCount",
              COUNT(DISTINCT s.id)::int  AS "senseCount"
         FROM volumes v
-        LEFT JOIN dictionary_sources ds ON ds.volume_id = v.id
+        LEFT JOIN dictionary_sources ds ON ds.volume_id = v.id ${publishedFilter}
         LEFT JOIN lexical_entries le   ON le.source_id = ds.id
         LEFT JOIN senses s             ON s.entry_id  = le.id
        WHERE v.id::text = $1 OR v.slug = $1
@@ -132,5 +134,4 @@ export class VolumeService {
     }
     return items;
   }
-
 }
