@@ -22,8 +22,10 @@ async function bootstrap() {
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
   app.enableCors({ origin: ['http://localhost:5173', 'https://tesoro-lexicografico.ill.cu', 'https://biblioteca.ill.cu'] }); // Ajusta los orígenes permitidos
 
-  SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('Biblioteca Virtual ILL').setVersion('0.1').build()));
+  if (process.env.NODE_ENV !== 'production') {
+    SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('Biblioteca Virtual ILL').setVersion('0.1').build()));
+  }
   
-  await app.listen(process.env.PORT ?? 3001);
+  await app.listen(process.env.PORT ?? 3001, process.env.HOST ?? '127.0.0.1');
 }
 bootstrap();

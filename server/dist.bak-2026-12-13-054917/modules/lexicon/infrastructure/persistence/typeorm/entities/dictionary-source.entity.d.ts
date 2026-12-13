@@ -1,0 +1,34 @@
+import { DictionarySource } from '../../../../domain/models/dictionary-source.model';
+import { LexicalEntryEntity } from './lexical-entry.entity';
+import { UserEntity } from '../../../../../auth/infrastructure/persistence/typeorm/entities/user.entity';
+import { VolumeEntity } from './volume.entity';
+export declare class DictionarySourceEntity implements DictionarySource {
+    id: string;
+    title: string | null;
+    fullTitle: string | null;
+    originalDateCent: string | null;
+    publishingPlace: string | null;
+    publisher: string | null;
+    publishingDate: string | null;
+    dictEdition: string | null;
+    dictSrcUrl: string | null;
+    geoIso: string | null;
+    remarks: string | null;
+    projectName: string | null;
+    transcriptionAuthor: string | null;
+    transcriptionDate: string | null;
+    revisionAuthor: string | null;
+    revisionDate: string | null;
+    description: string | null;
+    fileName: string | null;
+    externalId: string | null;
+    authorName: string | null;
+    assignedEditorId: string | null;
+    assignedEditor: UserEntity | null;
+    volumeId: string | null;
+    volume: VolumeEntity | null;
+    entries: LexicalEntryEntity[];
+    isPublished: boolean;
+    createdAt: Date;
+    updatedAt: Date;
+}
