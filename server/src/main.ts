@@ -20,7 +20,7 @@ async function bootstrap() {
 
   app.setGlobalPrefix('api');
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
-  app.enableCors({ origin: ['http://localhost:5173', 'https://tesoro-lexicografico.ill.cu', 'https://biblioteca.ill.cu'] }); // Ajusta los orígenes permitidos
+  app.enableCors({ origin: ['http://localhost:5173', 'https://biblioteca.ill.cu'] }); // Ajusta los orígenes permitidos
 
   if (process.env.NODE_ENV !== 'production') {
     SwaggerModule.setup('docs', app, SwaggerModule.createDocument(app, new DocumentBuilder().setTitle('Biblioteca Virtual ILL').setVersion('0.1').build()));
