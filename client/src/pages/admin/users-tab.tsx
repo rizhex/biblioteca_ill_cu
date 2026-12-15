@@ -10,7 +10,7 @@ export function UsersTab() {
   const toggle = useToggleUserActive();
   const me = useAuthStore((s) => s.user);
 
-  const [form, setForm] = useState({ email: '', password: '', role: 'editor' as 'admin' | 'editor' });
+  const [form, setForm] = useState({ email: '', password: '', role: 'editor' as 'admin' | 'editor' | 'invitado' });
 
   function onSubmit(e: FormEvent) {
     e.preventDefault();
@@ -47,10 +47,11 @@ export function UsersTab() {
           <Field label="Rol">
             <Select
               value={form.role}
-              onChange={(e) => setForm({ ...form, role: e.target.value as 'admin' | 'editor' })}
+              onChange={(e) => setForm({ ...form, role: e.target.value as 'admin' | 'editor' | 'invitado' })}
             >
               <option value="editor">Editor</option>
               <option value="admin">Admin</option>
+              <option value="invitado">Invitado</option>
             </Select>
           </Field>
           <div className="md:col-span-4 flex justify-end">

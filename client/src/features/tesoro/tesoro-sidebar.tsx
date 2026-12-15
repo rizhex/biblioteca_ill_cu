@@ -8,7 +8,7 @@ interface NavItem {
   label: string;
   icon: typeof Home;
   end?: boolean;
-  roles?: Array<'admin' | 'editor'>;
+  roles?: string[];
 }
 
 const items: NavItem[] = [

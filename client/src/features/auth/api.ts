@@ -25,13 +25,13 @@ export const authApi = {
 export interface UserListItem {
   id: string;
   email: string;
-  role: 'admin' | 'editor';
+  role: 'admin' | 'editor' | 'invitado';
   isActive: boolean;
 }
 
 export const usersApi = {
   list: () => api<UserListItem[]>('/auth/users'),
-  create: (dto: { email: string; password: string; role: 'admin' | 'editor' }) =>
+  create: (dto: { email: string; password: string; role: 'admin' | 'editor' | 'invitado' }) =>
     api<UserListItem>('/auth/users', { method: 'POST', body: JSON.stringify(dto) }),
   toggleActive: (id: string) =>
     api<UserListItem>(`/auth/users/${id}/toggle-active`, { method: 'PATCH' }),

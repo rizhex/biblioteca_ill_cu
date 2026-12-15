@@ -1,6 +1,7 @@
 export enum UserRole {
   Admin = 'admin',
   Editor = 'editor',
+  Invitado = 'invitado',
 }
 
 export interface User {
