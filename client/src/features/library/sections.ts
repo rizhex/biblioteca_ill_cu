@@ -1,4 +1,4 @@
-import { LibraryBig } from 'lucide-react';
+import { LibraryBig, MapPin } from 'lucide-react';
 
 export interface LibrarySection {
   id: string;
@@ -25,6 +25,15 @@ export const sections: LibrarySection[] = [
       'Diccionarios del español de Cuba: consulta, búsqueda tolerante a erratas, edición y exportación.',
     to: '/tesoro',
     icon: LibraryBig,
+    enabled: true,
+  },
+  {
+    id: 'digecu',
+    name: 'DIGECU',
+    description:
+      'Diccionario Geolectal de Cuba: lemas, definiciones y distribución geográfica según el Atlas Lingüístico de Cuba.',
+    to: '/digecu',
+    icon: MapPin,
     enabled: true,
   },
 ];

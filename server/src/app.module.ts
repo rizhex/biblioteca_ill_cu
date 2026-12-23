@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { DigecuModule } from './modules/digecu/digecu.module';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -33,6 +34,7 @@ import { RolesGuard } from './modules/auth/infrastructure/guards/roles.guard';
 
     AuthModule,
     LexiconModule,
+    DigecuModule,
   ],
   providers: [
     // Orden importante: Throttler va primero para que aplique antes que auth/roles.

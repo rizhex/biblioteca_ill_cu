@@ -1,0 +1,20 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { DigecuController } from './digecu.controller';
+import { DigecuService } from './digecu.service';
+import { Lema, MarcaGramatical, Lexicotema } from './infrastructure/persistence/typeorm/entities/entities-lema';
+import { Compuesto, Variante, Geosinonimo, Unidad, Definicion } from './infrastructure/persistence/typeorm/entities/entities-lexico';
+import { Provincia, Municipio, Localidad } from './infrastructure/persistence/typeorm/entities/entities-geografia';
+import { Lexicopregunta, DefinicionGeosinonimo, DefinicionLocalidad, DefinicionVariante, Repertorio } from './infrastructure/persistence/typeorm/entities/entities-relaciones';
+
+@Module({
+  imports: [TypeOrmModule.forFeature([
+    Lema, MarcaGramatical, Lexicotema,
+    Compuesto, Variante, Geosinonimo, Unidad, Definicion,
+    Provincia, Municipio, Localidad,
+    Lexicopregunta, DefinicionGeosinonimo, DefinicionLocalidad, DefinicionVariante, Repertorio,
+  ])],
+  controllers: [DigecuController],
+  providers: [DigecuService],
+})
+export class DigecuModule {}

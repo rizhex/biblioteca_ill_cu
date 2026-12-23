@@ -2,6 +2,7 @@ import {
   CanActivate, ExecutionContext, Injectable, UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { DataSource } from 'typeorm';
 import { JwtService } from '@nestjs/jwt';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { JwtPayload } from '../jwt/jwt-payload.interface';
@@ -22,6 +23,7 @@ export class JwtAuthGuard implements CanActivate {
     private readonly jwtService: JwtService,
     private readonly reflector: Reflector,
     private readonly users: UsersService,
+    private readonly dataSource: DataSource,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -51,6 +53,25 @@ export class JwtAuthGuard implements CanActivate {
       return true;
     }
 
+    // DIGECU: lectura publica si el admin activo is_public (solo GET/HEAD)
+    const method = String(req.method ?? 'GET').toUpperCase();
+    const url: string = String(req.originalUrl ?? req.url ?? '');
+    if ((method === 'GET' || method === 'HEAD') && url.startsWith('/api/digecu')) {
+      if (await this.isDigecuPublic()) {
+        if (authHeader?.startsWith('Bearer ')) {
+          const token = authHeader.slice('Bearer '.length).trim();
+          if (token) {
+            try {
+              const payload = await this.jwtService.verifyAsync<JwtPayload>(token);
+              const isActive = await this.isUserActive(payload.sub);
+              if (isActive) req.user = payload;
+            } catch { /* token invalido -> guest */ }
+          }
+        }
+        return true;
+      }
+    }
+
     // Ruta protegida
     if (!authHeader?.startsWith('Bearer ')) {
       throw new UnauthorizedException('Falta el token Bearer');
@@ -70,6 +91,25 @@ export class JwtAuthGuard implements CanActivate {
 
     req.user = payload;
     return true;
+  }
+
+  private digecuPublicCache: { value: boolean; expiresAt: number } | null = null;
+
+  private async isDigecuPublic(): Promise<boolean> {
+    const now = Date.now();
+    if (this.digecuPublicCache && this.digecuPublicCache.expiresAt > now) {
+      return this.digecuPublicCache.value;
+    }
+    try {
+      const rows = await this.dataSource.query(
+        `SELECT is_public FROM digecu.settings WHERE id = 1`,
+      );
+      const value = !!rows?.[0]?.is_public;
+      this.digecuPublicCache = { value, expiresAt: now + 5_000 };
+      return value;
+    } catch {
+      return false;
+    }
   }
 
   private async isUserActive(userId: string): Promise<boolean> {

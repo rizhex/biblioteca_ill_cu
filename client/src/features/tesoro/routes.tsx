@@ -3,7 +3,6 @@ import type { RouteObject } from 'react-router-dom';
 import { AdminRoute, ProtectedRoute } from '@/components/route-guards';
 import { LegacyRedirect } from '@/components/legacy-redirect';
 
-/** Carga una página con code-splitting: el Tesoro no pesa hasta que se entra a él. */
 function lazyPage<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
   return { lazy: async () => ({ Component: (await load())[name] }) };
 }
@@ -14,7 +13,6 @@ export const tesoroRoute: RouteObject = {
     Component: (await import('./tesoro-layout')).TesoroLayout,
   }),
   children: [
-    // ---- públicas ----
     { index: true, ...lazyPage(() => import('@/pages/volumes'), 'VolumesPage') },
     { path: 'volumes/:slug', ...lazyPage(() => import('@/pages/volume-detail'), 'VolumeDetailPage') },
     { path: 'sources', ...lazyPage(() => import('@/pages/sources'), 'SourcesPage') },
@@ -22,7 +20,6 @@ export const tesoroRoute: RouteObject = {
     { path: 'entries/:id', ...lazyPage(() => import('@/pages/entry-detail'), 'EntryDetailPage') },
     { path: 'search', ...lazyPage(() => import('@/pages/search'), 'SearchPage') },
 
-    // ---- requieren sesión ----
     {
       element: <ProtectedRoute />,
       children: [
@@ -39,15 +36,15 @@ export const tesoroRoute: RouteObject = {
       ],
     },
 
-    // ---- requieren rol admin ----
     {
       element: <AdminRoute />,
-      children: [{ path: 'admin', ...lazyPage(() => import('@/pages/admin'), 'AdminPage') }],
+      children: [
+        { path: 'admin', ...lazyPage(() => import('@/pages/admin'), 'TesoroAdminPage') },
+      ],
     },
   ],
 };
 
-/** Rutas anteriores a la biblioteca → nuevas rutas bajo /tesoro. */
 const legacy: Array<[from: string, to: string]> = [
   ['sources', '/tesoro/sources'],
   ['sources/:id', '/tesoro/sources/:id'],
@@ -57,7 +54,6 @@ const legacy: Array<[from: string, to: string]> = [
   ['entries/:id/edit', '/tesoro/entries/:id/edit'],
   ['search', '/tesoro/search'],
   ['my-dictionaries', '/tesoro/my-dictionaries'],
-  ['admin', '/tesoro/admin'],
 ];
 
 export const tesoroLegacyRedirects: RouteObject[] = legacy.map(([from, to]) => ({
