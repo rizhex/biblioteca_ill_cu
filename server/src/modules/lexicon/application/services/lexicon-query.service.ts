@@ -145,7 +145,8 @@ export class LexiconQueryService {
          LEFT JOIN senses s ON s.entry_id = e.id
         WHERE e.source_id = $1 ${filter}
         GROUP BY e.id
-        ORDER BY e.sort_order, e.created_at
+        ORDER BY MIN(h.display_form) FILTER (WHERE h.position = 0) NULLS LAST,
+                 e.sort_order, e.created_at, e.id
         LIMIT $${params.length - 1} OFFSET $${params.length}`,
       params,
     );
