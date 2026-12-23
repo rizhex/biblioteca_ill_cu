@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/primitives';
 import { useEntries, useExportSource, useSource } from '@/features/lexicon/hooks';
 import { useAuthStore } from '@/stores/auth.store';
 import { toast } from 'sonner';
+import { apiBlob, triggerDownload } from '@/lib/api';
 
 export function SourceDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -26,18 +27,9 @@ export function SourceDetailPage() {
   async function downloadPdf() {
     setPdfLoading(true);
     try {
-      const res = await fetch(`/api/lexicon/sources/${id}/export.pdf`);
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = '';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-    } catch (e) {
+      const { blob, filename } = await apiBlob(`/lexicon/sources/${id}/export.pdf`);
+      triggerDownload(blob, filename ?? `diccionario-${(id ?? 'export').slice(0, 8)}.pdf`);
+    } catch {
       toast.error('No se pudo generar el PDF');
     } finally {
       setPdfLoading(false);
