@@ -53,3 +53,4 @@ client/scripts/fase2-extract.sh
 client/scripts/out-fase2-frontend.txt
 .rescue-*
 dumps/
+*.bak-*

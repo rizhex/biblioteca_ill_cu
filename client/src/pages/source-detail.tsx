@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { useEntries, useExportSource, useSource } from '@/features/lexicon/hooks';
+import { Vol1SourceDetailView } from '@/pages/vol1-source-detail';
 import { useAuthStore } from '@/stores/auth.store';
 import { toast } from 'sonner';
 import { apiBlob, triggerDownload } from '@/lib/api';
@@ -50,6 +51,9 @@ export function SourceDetailPage() {
 
   if (loadingSource) return <p className="text-sm text-muted-foreground">Cargando…</p>;
   if (!source) return <p className="text-sm text-destructive">Diccionario no encontrado.</p>;
+  if ((source as any).volumeSlug === 'volumen-1') {
+    return <Vol1SourceDetailView source={source} />;
+  }
 
   const canEdit = user && (user.role === 'admin' || source.assignedEditorId === user.id);
 

@@ -17,6 +17,7 @@ export const tesoroRoute: RouteObject = {
     { path: 'volumes/:slug', ...lazyPage(() => import('@/pages/volume-detail'), 'VolumeDetailPage') },
     { path: 'sources', ...lazyPage(() => import('@/pages/sources'), 'SourcesPage') },
     { path: 'sources/:id', ...lazyPage(() => import('@/pages/source-detail'), 'SourceDetailPage') },
+    { path: 'sources/:id/lemas/:lemaId', ...lazyPage(() => import('@/pages/vol1-lema-editor'), 'Vol1LemaEditorPage') },
     { path: 'entries/:id', ...lazyPage(() => import('@/pages/entry-detail'), 'EntryDetailPage') },
     { path: 'search', ...lazyPage(() => import('@/pages/search'), 'SearchPage') },
 
