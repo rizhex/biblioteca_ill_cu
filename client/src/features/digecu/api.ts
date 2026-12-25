@@ -66,3 +66,106 @@ export function setDigecuVisibility(isPublic: boolean): Promise<{ isPublic: bool
     body: JSON.stringify({ isPublic }),
   });
 }
+
+// ============ writes ============
+
+export interface DigecuCreado { id_lema?: string; id_definicion?: string; [k: string]: any; }
+
+export function createDigecuLema(body: { lema: string; exclamacion?: boolean }) {
+  return api<any>('/digecu/lemas', { method: 'POST', body: JSON.stringify(body) });
+}
+export function updateDigecuLema(id: string | number, body: { lema?: string; exclamacion?: boolean }) {
+  return api<any>(`/digecu/lemas/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+}
+export function deleteDigecuLema(id: string | number) {
+  return api<{ deleted: true }>(`/digecu/lemas/${id}`, { method: 'DELETE' });
+}
+
+export function createDigecuDefinicion(lemaId: string | number, body: Record<string, any>) {
+  return api<any>(`/digecu/lemas/${lemaId}/definiciones`, { method: 'POST', body: JSON.stringify(body) });
+}
+export function updateDigecuDefinicion(id: string | number, body: Record<string, any>) {
+  return api<any>(`/digecu/definiciones/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+}
+export function deleteDigecuDefinicion(id: string | number) {
+  return api<{ deleted: true }>(`/digecu/definiciones/${id}`, { method: 'DELETE' });
+}
+
+export type HijoKind = 'compuesto' | 'variante' | 'geosinonimo' | 'unidad';
+
+export function createDigecuHijo(kind: HijoKind, lemaId: string | number, body: Record<string, any>) {
+  const plural = kind === 'compuesto' ? 'compuestos'
+    : kind === 'variante' ? 'variantes'
+    : kind === 'geosinonimo' ? 'geosinonimos'
+    : 'unidades';
+  return api<any>(`/digecu/lemas/${lemaId}/${plural}`, { method: 'POST', body: JSON.stringify(body) });
+}
+export function updateDigecuHijo(kind: HijoKind, id: string | number, body: Record<string, any>) {
+  const plural = kind === 'compuesto' ? 'compuestos'
+    : kind === 'variante' ? 'variantes'
+    : kind === 'geosinonimo' ? 'geosinonimos'
+    : 'unidades';
+  return api<any>(`/digecu/${plural}/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+}
+export function deleteDigecuHijo(kind: HijoKind, id: string | number) {
+  const plural = kind === 'compuesto' ? 'compuestos'
+    : kind === 'variante' ? 'variantes'
+    : kind === 'geosinonimo' ? 'geosinonimos'
+    : 'unidades';
+  return api<{ deleted: true }>(`/digecu/${plural}/${id}`, { method: 'DELETE' });
+}
+
+export type MnKind = 'geosinonimo' | 'variante' | 'localidad';
+
+export function addDigecuMn(defId: string | number, kind: MnKind, targetId: string | number) {
+  const plural = kind === 'geosinonimo' ? 'geosinonimos'
+    : kind === 'variante' ? 'variantes' : 'localidades';
+  const bodyKey = kind === 'geosinonimo' ? 'geosinonimo_id'
+    : kind === 'variante' ? 'variante_id' : 'localidad_id';
+  return api<any>(`/digecu/definiciones/${defId}/${plural}`,
+    { method: 'POST', body: JSON.stringify({ [bodyKey]: targetId }) });
+}
+export function removeDigecuMn(defId: string | number, kind: MnKind, targetId: string | number) {
+  const plural = kind === 'geosinonimo' ? 'geosinonimos'
+    : kind === 'variante' ? 'variantes' : 'localidades';
+  return api<{ removed: true }>(`/digecu/definiciones/${defId}/${plural}/${targetId}`,
+    { method: 'DELETE' });
+}
+
+export interface PreguntaSearchItem { id_pregunta: string; pregunta: string | null; lexicotema_id_tema: string | null; }
+export interface PreguntaSearchResponse { total: number; page: number; limit: number; items: PreguntaSearchItem[]; }
+export function listDigecuPreguntas(q?: string, page = 1, limit = 50) {
+  const p = new URLSearchParams();
+  if (q) p.set('q', q);
+  p.set('page', String(page)); p.set('limit', String(limit));
+  return api<PreguntaSearchResponse>(`/digecu/preguntas?${p.toString()}`);
+}
+
+export function listDigecuProvincias() { return api<any[]>('/digecu/provincias'); }
+export function listDigecuLocalidades(provinciaId?: string) {
+  const p = new URLSearchParams();
+  if (provinciaId) p.set('provinciaId', provinciaId);
+  return api<any[]>(`/digecu/localidades${p.toString() ? `?${p}` : ''}`);
+}
+export function listDigecuTemas() { return api<any[]>('/digecu/temas'); }
+export function listDigecuMarcas() { return api<any[]>('/digecu/marcas'); }
+
+export function createDigecuMarca(body: { marca: string; descripcion?: string; orden?: number }) {
+  return api<any>('/digecu/marcas', { method: 'POST', body: JSON.stringify(body) });
+}
+export function updateDigecuMarca(id: number, body: any) {
+  return api<any>(`/digecu/marcas/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+}
+export function deleteDigecuMarca(id: number) {
+  return api<{ deleted: true }>(`/digecu/marcas/${id}`, { method: 'DELETE' });
+}
+
+export function createDigecuTema(body: { nombre: string; orden?: number }) {
+  return api<any>('/digecu/temas', { method: 'POST', body: JSON.stringify(body) });
+}
+export function updateDigecuTema(id: number, body: any) {
+  return api<any>(`/digecu/temas/${id}`, { method: 'PATCH', body: JSON.stringify(body) });
+}
+export function deleteDigecuTema(id: number) {
+  return api<{ deleted: true }>(`/digecu/temas/${id}`, { method: 'DELETE' });
+}

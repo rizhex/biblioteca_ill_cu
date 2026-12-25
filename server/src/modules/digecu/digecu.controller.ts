@@ -41,6 +41,15 @@ export class DigecuController {
   @Get('marcas')
   marcas() { return this.digecu.listMarcas(); }
 
+  @Public() @Get('preguntas')
+  preguntas(
+    @Query('q') q?: string,
+    @Query('page') page?: string,
+    @Query('limit') limit?: string,
+  ) {
+    return this.digecu.searchPreguntas(q, Number(page) || 1, Number(limit) || 50);
+  }
+
   @Get('visibility')
   @Public()
   visibility() { return this.digecu.getVisibility(); }

@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Search } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus, ScrollText } from 'lucide-react';
+import { Button } from '@/components/ui/primitives';
+import { useAuthStore } from '@/stores/auth.store';
 import { searchLemas, type LemaSearchItem } from '@/features/digecu/api';
 
-const PAGE_SIZE = 20;
+const PAGE_SIZE = 50;
 
 export function DigecuSearchPage() {
+  const user = useAuthStore((s) => s.user);
+  const canEdit = user?.role === 'admin' || user?.role === 'editor';
+
   const [q, setQ] = useState('');
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
@@ -29,63 +34,95 @@ export function DigecuSearchPage() {
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fade-in">
       <div>
-        <h1 className="font-serif text-3xl font-semibold tracking-tight">DIGECU</h1>
-        <p className="mt-1 text-muted-foreground">
-          Diccionario Geolectal de Cuba · {total} lema{total === 1 ? '' : 's'}
-        </p>
+        <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">
+          ← Biblioteca
+        </Link>
+        <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h1 className="font-serif text-3xl font-semibold tracking-tight">DIGECU</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Diccionario Geolectal de Cuba · {total} lema{total === 1 ? '' : 's'}
+            </p>
+          </div>
+          {canEdit && (
+            <div className="flex flex-wrap gap-2">
+              <Link to="/digecu/new">
+                <Button variant="secondary" size="sm">
+                  <Plus size={14} /> Nuevo lema
+                </Button>
+              </Link>
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="relative">
-        <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <ScrollText size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
         <input
-          type="search" value={q} onChange={(e) => setQ(e.target.value)}
-          placeholder="Buscar lema…" autoFocus
-          className="w-full rounded-md border border-border bg-card pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Buscar lema…"
+          autoFocus
+          className="h-10 w-full rounded-md border border-border bg-card pl-9 pr-3 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
         />
       </div>
 
-      {loading && items.length === 0 && (
-        <div className="text-sm text-muted-foreground">Cargando…</div>
-      )}
-      {!loading && items.length === 0 && (
-        <div className="text-sm text-muted-foreground">Sin resultados.</div>
-      )}
+      {loading && !items.length && <p className="text-sm text-muted-foreground">Cargando lemas…</p>}
 
-      {items.length > 0 && (
-        <div className="rounded-lg border border-border">
-          <table className="w-full text-sm">
-            <thead className="border-b border-border bg-muted/40 text-left">
-              <tr>
-                <th className="px-4 py-2 font-medium">Lema</th>
-                <th className="px-4 py-2 font-medium text-right">Def.</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((l) => (
-                <tr key={l.id_lema} className="border-b border-border last:border-0 hover:bg-muted/20">
-                  <td className="px-4 py-2">
-                    <Link to={`/digecu/${l.id_lema}`} className="font-medium text-primary hover:underline">
-                      {l.lema ?? '—'}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-2 text-right text-muted-foreground">{l.definiciones}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <div className="overflow-hidden rounded-xl border border-border bg-card">
+        {!loading && items.length === 0 ? (
+          <div className="p-12 text-center text-sm text-muted-foreground">
+            {q ? 'No hay lemas que coincidan con la búsqueda.' : 'Todavía no hay lemas.'}
+          </div>
+        ) : (
+          <ul className="divide-y divide-border">
+            {items.map((l) => (
+              <li key={l.id_lema}>
+                <Link
+                  to={`/digecu/${l.id_lema}`}
+                  className="block px-5 py-3 transition hover:bg-muted/50"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="font-serif text-lg font-medium shrink-0">
+                      {l.lema ?? '—'}{l.exclamacion ? ' !' : ''}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {l.definiciones} definici{l.definiciones === 1 ? 'ón' : 'ones'}
+                    </span>
+                    <ChevronRight size={14} className="ml-auto text-muted-foreground shrink-0" />
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
 
       {pages > 1 && (
         <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">Página {page} de {pages}</span>
+          <span className="text-muted-foreground">
+            Página {page} de {pages} · {total} lema{total === 1 ? '' : 's'}
+          </span>
           <div className="flex gap-2">
-            <button disabled={page <= 1} onClick={() => setPage((p) => p - 1)}
-              className="rounded-md border border-border px-3 py-1 disabled:opacity-40">Anterior</button>
-            <button disabled={page >= pages} onClick={() => setPage((p) => p + 1)}
-              className="rounded-md border border-border px-3 py-1 disabled:opacity-40">Siguiente</button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page <= 1}
+            >
+              <ChevronLeft size={14} /> Anterior
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setPage((p) => Math.min(pages, p + 1))}
+              disabled={page >= pages}
+            >
+              Siguiente <ChevronRight size={14} />
+            </Button>
           </div>
         </div>
       )}

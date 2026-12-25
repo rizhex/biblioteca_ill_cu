@@ -169,6 +169,29 @@ export class DigecuService {
         ORDER BY orden NULLS LAST, nombre`);
   }
 
+  async searchPreguntas(q?: string, page = 1, limit = 50) {
+    const p = Math.max(1, page | 0);
+    const l = Math.max(1, Math.min(limit | 0, 200));
+    const params: any[] = [];
+    let where = '';
+    if (q && q.trim()) {
+      params.push(`%${q.trim()}%`);
+      where = `WHERE pregunta ILIKE $1`;
+    }
+    const [{ n }] = await this.q<{ n: number }>(
+      `SELECT COUNT(*)::int AS n FROM digecu.lexicopregunta ${where}`, params,
+    );
+    params.push(l, (p - 1) * l);
+    const items = await this.q(
+      `SELECT id_pregunta, LEFT(pregunta, 140) AS pregunta, lexicotema_id_tema
+         FROM digecu.lexicopregunta ${where}
+        ORDER BY id_pregunta
+        LIMIT $${params.length - 1} OFFSET $${params.length}`,
+      params,
+    );
+    return { total: n, page: p, limit: l, items };
+  }
+
   listMarcas() {
     return this.q(
       `SELECT id_marca, marca, descripcion, orden FROM digecu.marcagramatical
