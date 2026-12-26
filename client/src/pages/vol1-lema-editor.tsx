@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Plus, Save, Trash2 } from 'lucide-react';
+import { Pencil, Plus, Save, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { useAuthStore } from '@/stores/auth.store';
 import { toast } from 'sonner';
@@ -144,10 +144,10 @@ interface MarkItem {
   text: string;
 }
 
-function DefinicionEditorCard({ def, marcas, canEdit, onSaved, onDelete }: {
+function DefinicionEditorCard({ def, marcas, showEditor, onSaved, onDelete }: {
   def: Vol1DefinicionItem;
   marcas: Vol1Marca[];
-  canEdit: boolean;
+  showEditor: boolean;
   onSaved: (updated: Vol1DefinicionItem) => void;
   onDelete: () => void;
 }) {
@@ -158,7 +158,7 @@ function DefinicionEditorCard({ def, marcas, canEdit, onSaved, onDelete }: {
 
   const refreshMarks = () => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) { setMarksList([]); return; }
     const spans = Array.from(el.querySelectorAll<HTMLSpanElement>('span[class*="mark-"]'));
     setMarksList(spans.map((sp) => {
       const cssClass = sp.dataset.mark || (sp.className.match(/mark-(\S+)/) || [])[1] || '';
@@ -177,7 +177,7 @@ function DefinicionEditorCard({ def, marcas, canEdit, onSaved, onDelete }: {
     setDirty(false);
     refreshMarks();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [def.id, def.definition_html]);
+  }, [def.id, def.definition_html, showEditor]);
 
   useEffect(() => {
     refreshMarks();
@@ -185,7 +185,7 @@ function DefinicionEditorCard({ def, marcas, canEdit, onSaved, onDelete }: {
   }, [marcas]);
 
   function insertMark(marca: Vol1Marca) {
-    if (!canEdit) return;
+    if (!showEditor) return;
     const el = ref.current;
     if (!el) return;
     el.focus();
@@ -278,7 +278,7 @@ function DefinicionEditorCard({ def, marcas, canEdit, onSaved, onDelete }: {
           </span>
           Acepción
         </div>
-        {canEdit && (
+        {showEditor && (
           <div className="flex items-center gap-2">
             <Button variant="outline" size="sm" onClick={handleSave} disabled={!dirty || saving}>
               <Save size={12} /> {saving ? 'Guardando…' : 'Guardar'}
@@ -294,9 +294,9 @@ function DefinicionEditorCard({ def, marcas, canEdit, onSaved, onDelete }: {
         )}
       </div>
 
-      {canEdit && <MarksToolbar marcas={marcas} onInsert={insertMark} />}
+      {showEditor && <MarksToolbar marcas={marcas} onInsert={insertMark} />}
 
-      {canEdit && marksList.length > 0 && (
+      {showEditor && marksList.length > 0 && (
         <div className="rounded-md border border-border bg-muted/30 p-2">
           <div className="mb-1.5 text-xs font-medium text-muted-foreground">
             Marcas en esta definición ({marksList.length}) — clic en × para quitar
@@ -321,7 +321,7 @@ function DefinicionEditorCard({ def, marcas, canEdit, onSaved, onDelete }: {
         </div>
       )}
 
-      {canEdit ? (
+      {showEditor ? (
         <div
           ref={ref}
           contentEditable
@@ -345,6 +345,8 @@ export function Vol1LemaEditorPage() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const canEdit = user?.role === 'admin' || user?.role === 'editor';
+  const [editing, setEditing] = useState(isNew);
+  const showEditor = canEdit && editing;
 
   const [data, setData] = useState<Vol1LemaDetail | null>(null);
   const [marcas, setMarcas] = useState<Vol1Marca[]>([]);
@@ -440,7 +442,7 @@ export function Vol1LemaEditorPage() {
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="space-y-2 flex-1 min-w-0">
-          {canEdit ? (
+          {showEditor ? (
             <input
               type="text"
               value={texto}
@@ -492,7 +494,7 @@ export function Vol1LemaEditorPage() {
                 ({data.definiciones.length})
               </span>
             </h2>
-            {canEdit && (
+            {showEditor && (
               <Button variant="secondary" size="sm" onClick={addDefinicion}>
                 <Plus size={14} /> Nueva definición
               </Button>
@@ -511,7 +513,7 @@ export function Vol1LemaEditorPage() {
                 key={d.id}
                 def={d}
                 marcas={marcas}
-                canEdit={canEdit}
+                showEditor={showEditor}
                 onSaved={(updated) => {
                   setData((prev) => prev ? {
                     ...prev,
