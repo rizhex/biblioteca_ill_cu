@@ -16,11 +16,88 @@ function defaultTextForMark(m: Vol1Marca): string {
   return opts[0] || m.css_class || m.nombre || '';
 }
 
-function MarksToolbar({ marcas, onInsert }: {
+function hasAbbrev(m: Vol1Marca): boolean {
+  return !!(m.opciones_data && m.opciones_data.split('||').filter(Boolean).length > 0);
+}
+
+function isWhiteBlackOrTransparent(val: string): boolean {
+  const v = val.trim().toLowerCase();
+  if (!v) return true;
+  if (['transparent', 'black', 'white', 'inherit', 'initial', 'unset', 'none', 'currentcolor'].includes(v)) return true;
+
+  if (v.startsWith('#')) {
+    const h = v.slice(1);
+    let r = 0, g = 0, b = 0;
+    if (h.length === 3 || h.length === 4) {
+      r = parseInt(h[0] + h[0], 16);
+      g = parseInt(h[1] + h[1], 16);
+      b = parseInt(h[2] + h[2], 16);
+    } else if (h.length === 6 || h.length === 8) {
+      r = parseInt(h.slice(0, 2), 16);
+      g = parseInt(h.slice(2, 4), 16);
+      b = parseInt(h.slice(4, 6), 16);
+    } else {
+      return false;
+    }
+    return (r < 16 && g < 16 && b < 16) || (r > 240 && g > 240 && b > 240);
+  }
+
+  const rgb = v.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([0-9.]+))?\s*\)$/);
+  if (rgb) {
+    const r = Number(rgb[1]), g = Number(rgb[2]), b = Number(rgb[3]);
+    const alpha = rgb[4] !== undefined ? Number(rgb[4]) : 1;
+    if (alpha === 0) return true;
+    return (r < 16 && g < 16 && b < 16) || (r > 240 && g > 240 && b > 240);
+  }
+
+  const hsl = v.match(/^hsla?\(\s*(\d+)\s*,\s*\d+%\s*,\s*(\d+)%(?:\s*,\s*([0-9.]+))?\s*\)$/);
+  if (hsl) {
+    const l = Number(hsl[2]);
+    const alpha = hsl[3] !== undefined ? Number(hsl[3]) : 1;
+    return alpha === 0 || l <= 5 || l >= 95;
+  }
+  return false;
+}
+
+function marcaHasVisibleColor(m: Vol1Marca): boolean {
+  const s = m.styles || '';
+  const colorMatch = s.match(/(?:^|;)\s*color\s*:\s*([^;]+)/i);
+  if (colorMatch && !isWhiteBlackOrTransparent(colorMatch[1])) return true;
+  const bgMatch = s.match(/(?:^|;)\s*background(?:-color)?\s*:\s*([^;]+)/i);
+  if (bgMatch && !isWhiteBlackOrTransparent(bgMatch[1])) return true;
+  return false;
+}
+
+function marcaHasFormat(m: Vol1Marca): boolean {
+  const s = m.styles || '';
+  return /(?:^|;)\s*(?:font-weight|font-style|text-decoration)\s*:/i.test(s);
+}
+
+function sortMarcas(a: Vol1Marca, b: Vol1Marca): number {
+  return (a.nombre || a.css_class || '').localeCompare(b.nombre || b.css_class || '', 'es');
+}
+
+function unwrapNode(node: Node): boolean {
+  const parent = node.parentNode;
+  if (!parent) return false;
+  const text = node.textContent ?? '';
+  const textNode = document.createTextNode(text);
+  parent.replaceChild(textNode, node);
+  return !node.parentNode;
+}
+
+function MarksToolbar({
+  marcas,
+  onInsert,
+}: {
   marcas: Vol1Marca[];
   onInsert: (m: Vol1Marca) => void;
 }) {
   if (marcas.length === 0) return null;
+  const conColor = marcas.filter(marcaHasVisibleColor).sort(sortMarcas);
+  const conFormato = marcas.filter((m) => !marcaHasVisibleColor(m) && marcaHasFormat(m)).sort(sortMarcas);
+  const sinEstilo = marcas.filter((m) => !marcaHasVisibleColor(m) && !marcaHasFormat(m)).sort(sortMarcas);
+
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-muted/30 p-2">
       <span className="text-xs text-muted-foreground">Insertar marca:</span>
@@ -34,14 +111,37 @@ function MarksToolbar({ marcas, onInsert }: {
         className="rounded-md border border-border bg-card px-2 py-1 text-xs focus:outline-none focus:ring-2 focus:ring-ring/20"
       >
         <option value="">Selecciona una marca…</option>
-        {marcas.map((m) => (
-          <option key={m.id_marca} value={m.css_class}>
-            {m.nombre || m.css_class}
-          </option>
-        ))}
+        {conColor.length > 0 && (
+          <optgroup label="Con color">
+            {conColor.map((m) => (
+              <option key={m.id_marca} value={m.css_class}>{m.nombre || m.css_class}</option>
+            ))}
+          </optgroup>
+        )}
+        {conFormato.length > 0 && (
+          <optgroup label="Con formato">
+            {conFormato.map((m) => (
+              <option key={m.id_marca} value={m.css_class}>{m.nombre || m.css_class}</option>
+            ))}
+          </optgroup>
+        )}
+        {sinEstilo.length > 0 && (
+          <optgroup label="Sin estilo">
+            {sinEstilo.map((m) => (
+              <option key={m.id_marca} value={m.css_class}>{m.nombre || m.css_class}</option>
+            ))}
+          </optgroup>
+        )}
       </select>
     </div>
   );
+}
+
+interface MarkItem {
+  el: HTMLSpanElement;
+  cssClass: string;
+  nombre: string;
+  text: string;
 }
 
 function DefinicionEditorCard({ def, marcas, canEdit, onSaved, onDelete }: {
@@ -54,11 +154,35 @@ function DefinicionEditorCard({ def, marcas, canEdit, onSaved, onDelete }: {
   const ref = useRef<HTMLDivElement>(null);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [marksList, setMarksList] = useState<MarkItem[]>([]);
+
+  const refreshMarks = () => {
+    const el = ref.current;
+    if (!el) return;
+    const spans = Array.from(el.querySelectorAll<HTMLSpanElement>('span[class*="mark-"]'));
+    setMarksList(spans.map((sp) => {
+      const cssClass = sp.dataset.mark || (sp.className.match(/mark-(\S+)/) || [])[1] || '';
+      const marca = marcas.find((m) => m.css_class === cssClass);
+      return {
+        el: sp,
+        cssClass,
+        nombre: marca?.nombre || cssClass,
+        text: (sp.textContent || '').trim(),
+      };
+    }));
+  };
 
   useEffect(() => {
     if (ref.current) ref.current.innerHTML = def.definition_html;
     setDirty(false);
+    refreshMarks();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [def.id, def.definition_html]);
+
+  useEffect(() => {
+    refreshMarks();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [marcas]);
 
   function insertMark(marca: Vol1Marca) {
     if (!canEdit) return;
@@ -70,6 +194,14 @@ function DefinicionEditorCard({ def, marcas, canEdit, onSaved, onDelete }: {
     const range = sel.getRangeAt(0);
     if (!el.contains(range.commonAncestorContainer)) return;
     const text = range.toString();
+
+    if (!text.trim() && !hasAbbrev(marca)) {
+      toast.info(
+        `Selecciona primero el texto al que quieres aplicar "${marca.nombre || marca.css_class}"`,
+      );
+      return;
+    }
+
     const span = document.createElement('span');
     span.className = `mark-${marca.css_class}`;
     span.dataset.mark = marca.css_class;
@@ -81,6 +213,42 @@ function DefinicionEditorCard({ def, marcas, canEdit, onSaved, onDelete }: {
     sel.removeAllRanges();
     sel.addRange(range);
     setDirty(true);
+    refreshMarks();
+  }
+
+  function removeMark(markEl: HTMLSpanElement) {
+    if (!markEl.parentNode) {
+      refreshMarks();
+      return;
+    }
+
+    const cssClass =
+      markEl.dataset.mark ||
+      (markEl.className.match(/mark-(\S+)/) || [])[1] ||
+      '';
+    const marca = marcas.find((m) => m.css_class === cssClass);
+    const spanText = (markEl.textContent || '').trim();
+    const abbrev = marca ? defaultTextForMark(marca).trim() : '';
+
+    // Si el contenido del span == abreviatura de la marca, fue insertada como
+    // abreviatura (sin selección) → borrar también el texto ("f.", "var.", etc.)
+    const removeTextToo = !!abbrev && spanText === abbrev;
+
+    if (removeTextToo) {
+      const next = markEl.nextSibling;
+      markEl.remove();
+      // Si quedó un espacio al inicio del siguiente nodo, lo comemos
+      if (next && next.nodeType === Node.TEXT_NODE) {
+        const t = next.textContent || '';
+        if (t.startsWith(' ')) next.textContent = t.slice(1);
+      }
+    } else {
+      unwrapNode(markEl);
+    }
+
+    setDirty(true);
+    refreshMarks();
+    ref.current?.focus();
   }
 
   async function handleSave() {
@@ -92,6 +260,7 @@ function DefinicionEditorCard({ def, marcas, canEdit, onSaved, onDelete }: {
       });
       onSaved(updated);
       setDirty(false);
+      refreshMarks();
       toast.success('Definición guardada');
     } catch (e: any) {
       toast.error(e?.message ?? 'No se pudo guardar');
@@ -111,12 +280,7 @@ function DefinicionEditorCard({ def, marcas, canEdit, onSaved, onDelete }: {
         </div>
         {canEdit && (
           <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleSave}
-              disabled={!dirty || saving}
-            >
+            <Button variant="outline" size="sm" onClick={handleSave} disabled={!dirty || saving}>
               <Save size={12} /> {saving ? 'Guardando…' : 'Guardar'}
             </Button>
             <button
@@ -132,12 +296,37 @@ function DefinicionEditorCard({ def, marcas, canEdit, onSaved, onDelete }: {
 
       {canEdit && <MarksToolbar marcas={marcas} onInsert={insertMark} />}
 
+      {canEdit && marksList.length > 0 && (
+        <div className="rounded-md border border-border bg-muted/30 p-2">
+          <div className="mb-1.5 text-xs font-medium text-muted-foreground">
+            Marcas en esta definición ({marksList.length}) — clic en × para quitar
+          </div>
+          <div className="flex flex-wrap gap-1.5">
+            {marksList.map((m, i) => (
+              <span
+                key={`${i}-${m.cssClass}-${m.text}`}
+                className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-2 py-0.5 text-xs"
+              >
+                <span className={`mark-${m.cssClass}`} data-mark={m.cssClass}>{m.text || '(vacío)'}</span>
+                <span className="text-muted-foreground">({m.nombre})</span>
+                <button
+                  type="button"
+                  onClick={() => removeMark(m.el)}
+                  className="ml-0.5 grid size-3.5 place-items-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                  title="Quitar marca"
+                >×</button>
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
       {canEdit ? (
         <div
           ref={ref}
           contentEditable
           suppressContentEditableWarning
-          onInput={() => setDirty(true)}
+          onInput={() => { setDirty(true); refreshMarks(); }}
           className="min-h-[60px] rounded-md border border-border bg-background p-3 font-serif text-lg leading-relaxed focus:outline-none focus:ring-2 focus:ring-ring/20"
         />
       ) : (
@@ -282,12 +471,7 @@ export function Vol1LemaEditorPage() {
         </div>
         {canEdit && (
           <div className="flex flex-wrap gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={saveLema}
-              disabled={savingLema || !texto.trim()}
-            >
+            <Button variant="secondary" size="sm" onClick={saveLema} disabled={savingLema || !texto.trim()}>
               <Save size={14} /> {isNew ? 'Crear lema' : 'Guardar lema'}
             </Button>
             {!isNew && (
