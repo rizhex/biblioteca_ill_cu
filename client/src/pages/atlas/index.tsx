@@ -1,228 +1,181 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
-import {
-  BookOpen,
-  ChevronLeft,
-  MapPin,
-  X,
-  ChevronRight,
-  Plus,
-  ScrollText,
-  Settings,
-  Users,
-} from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { ArrowRight, Layers, Map, Pencil, Save, Users, X } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { useAuthStore } from '@/stores/auth.store';
-import { listInformantes, listPaginas } from '@/features/atlas/api';
-import type { Informante, PaginaHtml } from '@/features/atlas/types';
+import { listPaginas, updatePagina } from '@/features/atlas/api';
+import type { PaginaHtml } from '@/features/atlas/types';
+import { toast } from 'sonner';
 
-const PAGE_SIZE = 50;
+const PAGE_ORDER = [
+  'introduccion', 'generalidades', 'caracteristicas',
+  'informantes', 'abreviaturas', 'acerca',
+];
 
-export function AtlasSearchPage() {
+const PAGE_LABELS: Record<string, string> = {
+  introduccion: 'Introducción',
+  generalidades: 'Generalidades',
+  caracteristicas: 'Características',
+  informantes: 'Sobre los informantes',
+  abreviaturas: 'Abreviaturas',
+  acerca: 'Acerca de la obra',
+};
+
+const QUICK_SECTIONS = [
+  { to: '/atlas/informantes', title: 'Informantes',
+    description: 'Listado de informantes con datos personales, temas y respuestas.',
+    icon: Users },
+  { to: '/atlas/mapa', title: 'Mapa de localidades',
+    description: 'Mapa del ALCu con las 87 localidades donde se realizaron las encuestas.',
+    icon: Map },
+  { to: '/atlas/mapas-linguisticos', title: 'Mapas lingüísticos',
+    description: 'Variación léxica y sociolingüística por localidad y clase.',
+    icon: Layers },
+];
+
+function labelFor(codigo: string): string {
+  return PAGE_LABELS[codigo] ?? codigo;
+}
+
+export function AtlasHomePage() {
   const user = useAuthStore((s) => s.user);
-  const canAdmin = user?.role === 'admin';
   const canEdit = user?.role === 'admin' || user?.role === 'editor';
-  const [searchParams, setSearchParams] = useSearchParams();
-  const localidadId = searchParams.get('localidadId');
-  const localidadNombre = searchParams.get('localidadNombre');
 
-  const clearLocalidad = () => {
-    const next = new URLSearchParams(searchParams);
-    next.delete('localidadId');
-    next.delete('localidadNombre');
-    next.delete('page');
-    setSearchParams(next);
-  };
-
-  const [q, setQ] = useState('');
-  const [page, setPage] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [items, setItems] = useState<Informante[]>([]);
-  const [loading, setLoading] = useState(false);
   const [paginas, setPaginas] = useState<PaginaHtml[]>([]);
-
-  useEffect(() => {
-    setPage(1);
-  }, [q, localidadId]);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    const t = setTimeout(() => {
-      listInformantes(page, PAGE_SIZE, q || undefined, localidadId || undefined)
-        .then((r) => {
-          if (cancelled) return;
-          setTotal(r.total);
-          setItems(r.data);
-        })
-        .catch(() => {
-          if (cancelled) return;
-          setTotal(0);
-          setItems([]);
-        })
-        .finally(() => {
-          if (!cancelled) setLoading(false);
-        });
-    }, 250);
-    return () => {
-      cancelled = true;
-      clearTimeout(t);
-    };
-  }, [q, page, localidadId]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [editingCodigo, setEditingCodigo] = useState<string | null>(null);
+  const [editingContent, setEditingContent] = useState('');
+  const [editingError, setEditingError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     listPaginas()
-      .then((rows) => setPaginas(rows ?? []))
-      .catch(() => setPaginas([]));
+      .then((r) => setPaginas(r ?? []))
+      .catch((e) => setError(e?.message ?? 'Error cargando contenido'))
+      .finally(() => setLoading(false));
   }, []);
 
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const sorted = [...paginas].sort((a, b) => {
+    const ai = PAGE_ORDER.indexOf(a.codigo);
+    const bi = PAGE_ORDER.indexOf(b.codigo);
+    const av = ai === -1 ? 999 : ai;
+    const bv = bi === -1 ? 999 : bi;
+    if (av !== bv) return av - bv;
+    return a.codigo.localeCompare(b.codigo);
+  });
+
+  const startEdit = (p: PaginaHtml) => {
+    setEditingCodigo(p.codigo);
+    setEditingContent(p.contenido ?? '');
+    setEditingError(null);
+  };
+  const cancelEdit = () => {
+    setEditingCodigo(null); setEditingContent(''); setEditingError(null);
+  };
+  const saveEdit = async () => {
+    if (!editingCodigo) return;
+    setSaving(true); setEditingError(null);
+    try {
+      const updated = await updatePagina(editingCodigo, { contenido: editingContent });
+      setPaginas((prev) => prev.map((p) =>
+        p.codigo === editingCodigo
+          ? { ...p, contenido: updated.contenido, titulo: updated.titulo ?? p.titulo }
+          : p));
+      setEditingCodigo(null); setEditingContent('');
+      toast.success('Contenido actualizado');
+    } catch (e: any) {
+      setEditingError(e?.message ?? 'Error guardando');
+    } finally { setSaving(false); }
+  };
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-8 animate-fade-in">
       <div>
-        <Link to="/" className="text-sm text-muted-foreground hover:text-foreground">
-          ← Biblioteca
-        </Link>
-        <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="font-serif text-3xl font-semibold tracking-tight">
-              Atlas Lingüístico
-            </h1>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Encuestas del Atlas Lingüístico de Cuba · {total} informante
-              {total === 1 ? '' : 's'}
+        <h1 className="font-serif text-4xl font-semibold tracking-tight">
+          Atlas Lingüístico de Cuba
+        </h1>
+        <p className="mt-2 max-w-3xl text-base leading-relaxed text-muted-foreground">
+          El Atlas Lingüístico de Cuba (ALCu) reúne las encuestas dialectológicas realizadas en
+          toda la isla para estudiar la variación fonética, gramatical y léxica del español de Cuba.
+          Consulta los informantes, el mapa de localidades y los mapas lingüísticos de cada pregunta
+          del cuestionario.
+        </p>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        {QUICK_SECTIONS.map((s) => (
+          <Link key={s.to} to={s.to}
+            className="group flex flex-col rounded-xl border border-border bg-card p-5 transition hover:border-primary/40 hover:shadow-md">
+            <div className="mb-3 grid size-10 place-items-center rounded-lg bg-primary/10 text-primary">
+              <s.icon size={20} />
+            </div>
+            <div className="font-serif text-lg font-semibold group-hover:text-primary">
+              {s.title}
+            </div>
+            <p className="mt-1.5 flex-1 text-sm leading-relaxed text-muted-foreground">
+              {s.description}
             </p>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {canEdit && (
-              <Link to="/atlas/informantes/new">
-                <Button variant="secondary" size="sm">
-                  <Plus size={14} /> Nuevo informante
+            <div className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary">
+              Entrar <ArrowRight size={13} />
+            </div>
+          </Link>
+        ))}
+      </div>
+
+      {loading && <p className="text-sm text-muted-foreground">Cargando contenido…</p>}
+      {error && <p className="text-sm text-red-600">{error}</p>}
+
+      {!loading && sorted.map((p) => {
+        const isEditing = editingCodigo === p.codigo;
+        return (
+          <section key={p.codigo} className="rounded-xl border border-border bg-card p-6">
+            <div className="mb-4 flex items-center justify-between gap-4">
+              <h2 className="font-serif text-2xl font-semibold tracking-tight">
+                {p.titulo || labelFor(p.codigo)}
+              </h2>
+              {canEdit && !isEditing && (
+                <Button variant="secondary" size="sm" onClick={() => startEdit(p)}>
+                  <Pencil size={14} /> Editar
                 </Button>
-              </Link>
+              )}
+            </div>
+
+            {isEditing ? (
+              <div className="space-y-3">
+                <textarea
+                  value={editingContent}
+                  onChange={(e) => setEditingContent(e.target.value)}
+                  rows={12}
+                  spellCheck={false}
+                  className="w-full rounded-md border border-border bg-background p-3 font-mono text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
+                />
+                <p className="text-xs text-muted-foreground">
+                  El contenido se guarda como HTML. Puedes usar etiquetas como{' '}
+                  <code className="rounded bg-muted px-1">&lt;p&gt;</code>,{' '}
+                  <code className="rounded bg-muted px-1">&lt;b&gt;</code>,{' '}
+                  <code className="rounded bg-muted px-1">&lt;ul&gt;</code>,{' '}
+                  <code className="rounded bg-muted px-1">&lt;table&gt;</code>, etc.
+                </p>
+                {editingError && <p className="text-sm text-red-600">{editingError}</p>}
+                <div className="flex gap-2">
+                  <Button variant="secondary" size="sm" onClick={saveEdit} disabled={saving}>
+                    <Save size={14} /> {saving ? 'Guardando…' : 'Guardar'}
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={cancelEdit} disabled={saving}>
+                    <X size={14} /> Cancelar
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <article
+                className="prose prose-sm max-w-none [&_a]:text-primary [&_b]:font-semibold [&_div]:my-1.5"
+                dangerouslySetInnerHTML={{ __html: p.contenido ?? '' }}
+              />
             )}
-            {canAdmin && (
-              <Link to="/atlas/admin">
-                <Button variant="secondary" size="sm">
-                  <Settings size={14} /> Admin
-                </Button>
-              </Link>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {paginas.length > 0 && (
-        <div className="flex flex-wrap gap-2">
-          {paginas.map((p) => (
-            <Link
-              key={p.codigo}
-              to={`/atlas/paginas/${p.codigo}`}
-              className="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-xs font-medium text-muted-foreground transition hover:border-primary/40 hover:text-foreground"
-            >
-              <BookOpen size={12} />
-              {p.titulo || p.codigo}
-            </Link>
-          ))}
-        </div>
-      )}
-
-      {localidadId && (
-        <div className="inline-flex items-center gap-2 rounded-md border border-primary/30 bg-primary/5 px-3 py-1.5 text-sm">
-          <MapPin size={14} className="text-primary" />
-          <span>{localidadNombre || `Localidad #${localidadId}`}</span>
-          <button
-            type="button"
-            onClick={clearLocalidad}
-            className="ml-1 text-muted-foreground hover:text-foreground"
-            title="Quitar filtro"
-          >
-            <X size={12} />
-          </button>
-        </div>
-      )}
-
-      <div className="relative">
-        <ScrollText
-          size={16}
-          className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-        />
-        <input
-          type="search"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="Buscar informante (nombre, entrevistador, lengua)…"
-          autoFocus
-          className="h-10 w-full rounded-md border border-border bg-card pl-9 pr-3 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20"
-        />
-      </div>
-
-      {loading && !items.length && (
-        <p className="text-sm text-muted-foreground">Cargando informantes…</p>
-      )}
-
-      <div className="overflow-hidden rounded-xl border border-border bg-card">
-        {!loading && items.length === 0 ? (
-          <div className="p-12 text-center text-sm text-muted-foreground">
-            {q
-              ? 'No hay informantes que coincidan con la búsqueda.'
-              : 'Todavía no hay informantes.'}
-          </div>
-        ) : (
-          <ul className="divide-y divide-border">
-            {items.map((inf) => (
-              <li key={inf.idInformante}>
-                <Link
-                  to={`/atlas/informantes/${inf.idInformante}`}
-                  className="flex items-center gap-4 px-4 py-3 transition hover:bg-muted/50"
-                >
-                  <div className="grid size-9 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
-                    <Users size={16} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate font-medium">
-                      {inf.nombre || (
-                        <span className="italic text-muted-foreground">(sin nombre)</span>
-                      )}
-                    </div>
-                    <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-                      {inf.sexo && <span>{inf.sexo}</span>}
-                      {inf.edad && <span>{inf.edad} años</span>}
-                      {inf.lenguaHabla && <span>{inf.lenguaHabla}</span>}
-                      {inf.entrevistador && <span>entrevistador: {inf.entrevistador}</span>}
-                    </div>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-
-      {pages > 1 && (
-        <div className="flex items-center justify-between">
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            <ChevronLeft size={14} /> Anterior
-          </Button>
-          <span className="text-sm text-muted-foreground">
-            Página {page} de {pages}
-          </span>
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={page >= pages}
-            onClick={() => setPage((p) => Math.min(pages, p + 1))}
-          >
-            Siguiente <ChevronRight size={14} />
-          </Button>
-        </div>
-      )}
+          </section>
+        );
+      })}
     </div>
   );
 }
