@@ -471,7 +471,12 @@ export function Vol1LemaEditorPage() {
             )}
           </div>
         </div>
-        {canEdit && (
+        {canEdit && !editing && (
+          <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
+            <Pencil size={14} /> Editar
+          </Button>
+        )}
+        {showEditor && (
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" size="sm" onClick={saveLema} disabled={savingLema || !texto.trim()}>
               <Save size={14} /> {isNew ? 'Crear lema' : 'Guardar lema'}
@@ -479,6 +484,11 @@ export function Vol1LemaEditorPage() {
             {!isNew && (
               <Button variant="outline" size="sm" onClick={removeLema}>
                 <Trash2 size={14} /> Eliminar
+              </Button>
+            )}
+            {!isNew && (
+              <Button variant="outline" size="sm" onClick={() => setEditing(false)}>
+                <X size={14} /> Salir de edición
               </Button>
             )}
           </div>
