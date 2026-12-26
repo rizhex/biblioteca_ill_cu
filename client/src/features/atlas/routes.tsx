@@ -1,0 +1,48 @@
+import type { ComponentType } from 'react';
+import type { RouteObject } from 'react-router-dom';
+import { AdminRoute } from '@/components/route-guards';
+import { AtlasRoute } from './route-guard';
+
+function lazyPage<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
+  return { lazy: async () => ({ Component: (await load())[name] }) };
+}
+
+export const atlasRoute: RouteObject = {
+  path: 'atlas',
+  lazy: async () => ({
+    Component: (await import('./atlas-layout')).AtlasLayout,
+  }),
+  children: [
+    {
+      element: <AtlasRoute />,
+      children: [
+        { index: true, ...lazyPage(() => import('@/pages/atlas'), 'AtlasSearchPage') },
+        {
+          path: 'informantes/:id',
+          ...lazyPage(() => import('@/pages/atlas/informante-detail'), 'AtlasInformanteDetailPage'),
+        },
+        {
+          path: 'mapa',
+          ...lazyPage(() => import('@/pages/atlas/mapa'), 'AtlasMapaPage'),
+        },
+        {
+          path: 'paginas/:codigo',
+          ...lazyPage(() => import('@/pages/atlas/pagina'), 'AtlasPaginaPage'),
+        },
+        {
+          path: 'preguntas/:id/respuestas',
+          ...lazyPage(() => import('@/pages/atlas/respuestas-by-pregunta'), 'AtlasRespuestasByPreguntaPage'),
+        },
+        {
+          element: <AdminRoute />,
+          children: [
+            {
+              path: 'admin',
+              ...lazyPage(() => import('@/pages/atlas/admin'), 'AtlasAdminPage'),
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};

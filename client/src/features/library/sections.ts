@@ -1,4 +1,4 @@
-import { LibraryBig, MapPin } from 'lucide-react';
+import { LibraryBig, MapPin, BookOpen } from 'lucide-react';
 
 export interface LibrarySection {
   id: string;
@@ -34,6 +34,15 @@ export const sections: LibrarySection[] = [
       'Diccionario Geolectal de Cuba: lemas, definiciones y distribución geográfica según el Atlas Lingüístico de Cuba.',
     to: '/digecu',
     icon: MapPin,
+    enabled: true,
+  },
+  {
+    id: 'atlas',
+    name: 'Atlas Lingüístico',
+    description:
+      'Encuestas del Atlas Lingüístico de Cuba: informantes, respuestas y temas de fonética, gramática y léxico.',
+    to: '/atlas',
+    icon: BookOpen,
     enabled: true,
   },
 ];

@@ -8,6 +8,7 @@ import { AccountPage } from '@/pages/account';
 import { NotFoundPage } from '@/pages/not-found';
 import { tesoroLegacyRedirects, tesoroRoute } from '@/features/tesoro/routes';
 import { digecuRoute } from '@/features/digecu/routes';
+import { atlasRoute } from '@/features/atlas/routes';
 
 export const router = createBrowserRouter([
   {
@@ -34,6 +35,7 @@ export const router = createBrowserRouter([
         ],
       },
       digecuRoute,
+      atlasRoute,
       tesoroRoute,
       ...tesoroLegacyRedirects,
     ],

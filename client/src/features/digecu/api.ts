@@ -169,3 +169,19 @@ export function updateDigecuTema(id: number, body: any) {
 export function deleteDigecuTema(id: number) {
   return api<{ deleted: true }>(`/digecu/temas/${id}`, { method: 'DELETE' });
 }
+
+
+export interface AtlasRespuestaPorPregunta {
+  idPregunta: string;
+  pregunta: string | null;
+  total: number;
+}
+
+export interface AtlasRespuestasForLema {
+  total: number;
+  preguntas: AtlasRespuestaPorPregunta[];
+}
+
+export function getAtlasRespuestasForLema(lemaId: string | number): Promise<AtlasRespuestasForLema> {
+  return api<AtlasRespuestasForLema>(`/digecu/lemas/${lemaId}/atlas-respuestas`);
+}

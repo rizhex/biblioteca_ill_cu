@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import {
   addDigecuMn, createDigecuDefinicion, createDigecuHijo, createDigecuLema,
   deleteDigecuDefinicion, deleteDigecuHijo, deleteDigecuLema,
+  getAtlasRespuestasForLema, type AtlasRespuestasForLema,
   getLemaFicha, listDigecuLocalidades, listDigecuMarcas, listDigecuPreguntas,
   removeDigecuMn, updateDigecuDefinicion, updateDigecuLema,
   type HijoKind, type LemaFicha, type DefinicionFicha,
@@ -769,6 +770,58 @@ export function DigecuLemaPage() {
           onRemove={(id) => removeHijo('unidad', id)}
         />
       </div>
+
+      <AtlasRespuestasSection lemaId={ficha.lema.id_lema} />
+    </div>
+  );
+}
+
+function AtlasRespuestasSection({ lemaId }: { lemaId: string | number }) {
+  const [data, setData] = useState<AtlasRespuestasForLema | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    getAtlasRespuestasForLema(lemaId)
+      .then((r) => { if (!cancelled) setData(r); })
+      .catch(() => { if (!cancelled) setData(null); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [lemaId]);
+
+  if (loading || !data || data.total === 0) return null;
+
+  return (
+    <div className="space-y-4 border-t border-border pt-6">
+      <div>
+        <h2 className="font-serif text-xl font-semibold">
+          Respuestas de encuesta en el Atlas{' '}
+          <span className="text-sm font-normal text-muted-foreground">({data.total})</span>
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Respuestas de los informantes del Atlas Lingüístico a las preguntas asociadas a este lema.
+        </p>
+      </div>
+      <ul className="space-y-2">
+        {data.preguntas.map((p) => (
+          <li key={p.idPregunta}>
+            <Link
+              to={`/atlas/preguntas/${p.idPregunta}/respuestas`}
+              state={{ preguntaText: p.pregunta }}
+              className="flex items-start gap-3 rounded-md border border-border bg-card p-3 text-sm transition hover:border-primary/40"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="font-medium">{p.pregunta ?? `Pregunta #${p.idPregunta}`}</div>
+                <div className="mt-0.5 text-xs text-muted-foreground">
+                  Pregunta #{p.idPregunta} · {p.total} respuesta{p.total === 1 ? '' : 's'}
+                </div>
+              </div>
+              <span className="text-xs font-medium text-primary">Ver →</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

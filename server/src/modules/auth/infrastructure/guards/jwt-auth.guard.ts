@@ -72,6 +72,23 @@ export class JwtAuthGuard implements CanActivate {
       }
     }
 
+    // ATLAS: lectura publica si is_public (solo GET/HEAD)
+    if ((method === 'GET' || method === 'HEAD') && url.startsWith('/api/atlas')) {
+      if (await this.isAtlasPublic()) {
+        if (authHeader?.startsWith('Bearer ')) {
+          const token = authHeader.slice('Bearer '.length).trim();
+          if (token) {
+            try {
+              const payload = await this.jwtService.verifyAsync<JwtPayload>(token);
+              const isActive = await this.isUserActive(payload.sub);
+              if (isActive) req.user = payload;
+            } catch { /* token invalido -> guest */ }
+          }
+        }
+        return true;
+      }
+    }
+
     // Ruta protegida
     if (!authHeader?.startsWith('Bearer ')) {
       throw new UnauthorizedException('Falta el token Bearer');
@@ -106,6 +123,25 @@ export class JwtAuthGuard implements CanActivate {
       );
       const value = !!rows?.[0]?.is_public;
       this.digecuPublicCache = { value, expiresAt: now + 5_000 };
+      return value;
+    } catch {
+      return false;
+    }
+  }
+
+  private atlasPublicCache: { value: boolean; expiresAt: number } | null = null;
+
+  private async isAtlasPublic(): Promise<boolean> {
+    const now = Date.now();
+    if (this.atlasPublicCache && this.atlasPublicCache.expiresAt > now) {
+      return this.atlasPublicCache.value;
+    }
+    try {
+      const rows = await this.dataSource.query(
+        `SELECT is_public FROM atlas.settings WHERE id = 1`,
+      );
+      const value = !!rows?.[0]?.is_public;
+      this.atlasPublicCache = { value, expiresAt: now + 5_000 };
       return value;
     } catch {
       return false;
