@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ChevronDown, Edit, Trash2, Users } from 'lucide-react';
+import { ChevronDown, Edit, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { useAuthStore } from '@/stores/auth.store';
 import {

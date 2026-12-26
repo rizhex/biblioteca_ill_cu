@@ -54,3 +54,4 @@ client/scripts/out-fase2-frontend.txt
 .rescue-*
 dumps/
 *.bak-*
+static/

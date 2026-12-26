@@ -1,5 +1,5 @@
 import { NavLink } from 'react-router-dom';
-import { Home, Map, Settings } from 'lucide-react';
+import { Home, Layers, Map, Settings } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth.store';
 import { cn } from '@/lib/utils';
 
@@ -23,6 +23,9 @@ export function AtlasSidebar() {
         </NavLink>
         <NavLink to="/atlas/mapa" className={linkClass}>
           <Map size={15} /> Mapa
+        </NavLink>
+        <NavLink to="/atlas/mapas-linguisticos" className={linkClass}>
+          <Layers size={15} /> Mapas lingüísticos
         </NavLink>
         {canAdmin && (
           <NavLink to="/atlas/admin" className={linkClass}>

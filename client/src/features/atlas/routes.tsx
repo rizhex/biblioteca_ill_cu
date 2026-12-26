@@ -22,6 +22,10 @@ export const atlasRoute: RouteObject = {
           ...lazyPage(() => import('@/pages/atlas/informante-detail'), 'AtlasInformanteDetailPage'),
         },
         {
+          path: 'mapas-linguisticos',
+          ...lazyPage(() => import('@/pages/atlas/mapas-linguisticos'), 'AtlasMapasLinguisticosPage'),
+        },
+        {
           path: 'mapa',
           ...lazyPage(() => import('@/pages/atlas/mapa'), 'AtlasMapaPage'),
         },

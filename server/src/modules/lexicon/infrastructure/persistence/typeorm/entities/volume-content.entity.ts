@@ -17,6 +17,7 @@ export class VolumeContentEntity {
   @Column({ type: 'varchar', length: 1024, nullable: true }) title: string | null;
   @Column({ type: 'text', nullable: true }) content: string | null;
   @Column({ type: 'int', default: 0 }) position: number;
+  @Column({ type: 'boolean', default: true }) visible: boolean;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' }) createdAt: Date;
   @UpdateDateColumn({ name: 'updated_at', type: 'timestamptz' }) updatedAt: Date;

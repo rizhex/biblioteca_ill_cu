@@ -118,15 +118,15 @@ export class VolumeService {
   }>> {
     const v = await this.getByIdOrSlug(idOrSlug);
     return this.contentsRepo.find({
-      where: { volumeId: v.id },
-      order: { type: 'ASC', position: 'ASC' },
+      where: { volumeId: v.id, visible: true },
+      order: { position: 'ASC' },
     });
   }
 
   async getContentByType(idOrSlug: string, type: string) {
     const v = await this.getByIdOrSlug(idOrSlug);
     const items = await this.contentsRepo.find({
-      where: { volumeId: v.id, type },
+      where: { volumeId: v.id, type, visible: true },
       order: { position: 'ASC' },
     });
     if (items.length === 0) {
