@@ -1,19 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { MapaLinguisticoViewer } from './mapa-linguistico-viewer';
 
 interface Pregunta { id: string; label: string; }
 interface Tema { id: string; value: string; label: string; preguntas: Pregunta[]; }
 interface Manifest { temas: Tema[]; }
 
 type MapaTipo = 'lex' | 'gll0';
-
-const BASE = '/atlas-map-old/Vol-I/lexico/mapas';
+type Clase = 'Rural' | 'Urbano';
 
 export function AtlasMapasLinguisticosPage() {
   const [manifest, setManifest] = useState<Manifest | null>(null);
   const [temaId, setTemaId] = useState('');
   const [preguntaId, setPreguntaId] = useState('');
   const [tipo, setTipo] = useState<MapaTipo>('lex');
+  const [clase, setClase] = useState<Clase>('Rural');
 
   useEffect(() => {
     fetch('/atlas-map-old/manifest.json', { cache: 'no-store' })
@@ -31,25 +32,6 @@ export function AtlasMapasLinguisticosPage() {
 
   const tema = useMemo(() => manifest?.temas.find((t) => t.id === temaId), [manifest, temaId]);
 
-  const url = useMemo(() => {
-    if (!temaId || !preguntaId) return null;
-    return `${BASE}/${temaId}/${preguntaId}/${tipo}_3_Rural__.html`;
-  }, [temaId, preguntaId, tipo]);
-
-  const onLoad = (e: React.SyntheticEvent<HTMLIFrameElement>) => {
-    const doc = e.currentTarget.contentDocument;
-    if (!doc) return;
-    const style = doc.createElement('style');
-    style.textContent = `
-      #main_header, #top_menu, #top_submenu, .block_shadow,
-      #main_body > div[style*="text-align:right"][style*="font-size:7pt"],
-      .map-bar { display: none !important; }
-      html, body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
-      #main_body { width: 100% !important; }
-    `;
-    doc.head.appendChild(style);
-  };
-
   return (
     <div className="space-y-6 animate-fade-in">
       <div>
@@ -64,7 +46,7 @@ export function AtlasMapasLinguisticosPage() {
         <p className="text-sm text-muted-foreground">Cargando manifest…</p>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Field label="Tema">
               <select
                 value={temaId}
@@ -89,48 +71,36 @@ export function AtlasMapasLinguisticosPage() {
                 ))}
               </select>
             </Field>
-            <div>
-              <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                Tipo de mapa
-              </span>
-              <div className="inline-flex h-9 w-full rounded-md border border-border bg-card p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setTipo('lex')}
-                  className={
-                    'flex-1 rounded px-3 text-sm font-medium transition ' +
-                    (tipo === 'lex'
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground hover:text-foreground')
-                  }
-                >
-                  Sociolingüístico
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTipo('gll0')}
-                  className={
-                    'flex-1 rounded px-3 text-sm font-medium transition ' +
-                    (tipo === 'gll0'
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground hover:text-foreground')
-                  }
-                >
-                  Lingüístico
-                </button>
-              </div>
-            </div>
+            <ToggleField label="Tipo de mapa">
+              <TogglePair
+                value={tipo}
+                onChange={setTipo}
+                options={[
+                  { value: 'lex', label: 'Sociolingüístico' },
+                  { value: 'gll0', label: 'Lingüístico' },
+                ]}
+              />
+            </ToggleField>
+            <ToggleField label="Clase">
+              <TogglePair
+                value={clase}
+                onChange={setClase}
+                options={[
+                  { value: 'Rural', label: 'Rural' },
+                  { value: 'Urbano', label: 'Urbano' },
+                ]}
+              />
+            </ToggleField>
           </div>
 
           <div className="overflow-hidden rounded-xl border border-border bg-card">
-            {url ? (
-              <iframe
-                key={url}
-                src={url}
-                onLoad={onLoad}
-                title="Mapa lingüístico"
-                className="w-full"
-                style={{ height: '1400px', border: 'none' }}
+            {temaId && preguntaId ? (
+              <MapaLinguisticoViewer
+                temaId={temaId}
+                preguntaId={preguntaId}
+                prefix={tipo}
+                grupo="3"
+                clase={clase}
               />
             ) : (
               <p className="p-8 text-center text-sm text-muted-foreground">
@@ -155,5 +125,46 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
       </span>
       {children}
     </label>
+  );
+}
+
+function ToggleField({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="block">
+      <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        {label}
+      </span>
+      {children}
+    </div>
+  );
+}
+
+function TogglePair<T extends string>({
+  value,
+  onChange,
+  options,
+}: {
+  value: T;
+  onChange: (v: T) => void;
+  options: Array<{ value: T; label: string }>;
+}) {
+  return (
+    <div className="inline-flex h-9 w-full rounded-md border border-border bg-card p-0.5">
+      {options.map((opt) => (
+        <button
+          key={opt.value}
+          type="button"
+          onClick={() => onChange(opt.value)}
+          className={
+            'flex-1 rounded px-2 text-xs font-medium transition ' +
+            (value === opt.value
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:text-foreground')
+          }
+        >
+          {opt.label}
+        </button>
+      ))}
+    </div>
   );
 }
