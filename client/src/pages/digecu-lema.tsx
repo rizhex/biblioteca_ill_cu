@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ChevronLeft, Plus, Save, Search, Trash2, X } from 'lucide-react';
+import { ChevronLeft, Pencil, Plus, Save, Search, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { useAuthStore } from '@/stores/auth.store';
 import { toast } from 'sonner';
@@ -121,7 +121,7 @@ function PreguntaSelector({ value, onChange, canEdit }: {
 }
 
 function DefinicionCard({
-  def, lema, marcas, localidades, canEdit, onSaved, onDelete,
+  def, lema, marcas, localidades, canEdit, onSaved, onDelete, onCreateHijo,
 }: {
   def: DefinicionFicha;
   lema: LemaFicha;
@@ -130,6 +130,7 @@ function DefinicionCard({
   canEdit: boolean;
   onSaved: (d: DefinicionFicha) => void;
   onDelete: () => void;
+  onCreateHijo: (kind: HijoKind, text: string) => Promise<any | null>;
 }) {
   const raw: any = def as any;
   const [definicion, setDefinicion] = useState(def.definicion ?? '');
@@ -151,6 +152,40 @@ function DefinicionCard({
   const [locs, setLocs] = useState(def.localidades);
 
   const mark = () => setDirty(true);
+  const [creatingKind, setCreatingKind] = useState<HijoKind | null>(null);
+  const [newText, setNewText] = useState('');
+  const [creatingBusy, setCreatingBusy] = useState(false);
+
+  async function handleCreate() {
+    const t = newText.trim();
+    if (!t || !creatingKind) return;
+    setCreatingBusy(true);
+    try {
+      const created = await onCreateHijo(creatingKind, t);
+      if (!created) return;
+      if (creatingKind === 'compuesto') {
+        setCompuestoId(String(created.id_compuesto));
+        mark();
+      } else if (creatingKind === 'unidad') {
+        setUnidadId(String(created.id_unidad));
+        mark();
+      } else if (creatingKind === 'geosinonimo') {
+        await addDigecuMn(def.id, 'geosinonimo', String(created.id_geosinonimo));
+        setGeos((x) => [...x, { id: String(created.id_geosinonimo), texto: created.geosinonimo_texto }]);
+        mark();
+      } else if (creatingKind === 'variante') {
+        await addDigecuMn(def.id, 'variante', String(created.id_variante));
+        setVars((x) => [...x, { id: String(created.id_variante), texto: created.variantes_texto }]);
+        mark();
+      }
+      setCreatingKind(null);
+      setNewText('');
+    } catch (e: any) {
+      toast.error(e?.message ?? 'Error');
+    } finally {
+      setCreatingBusy(false);
+    }
+  }
 
   async function save() {
     setSaving(true);
@@ -236,99 +271,143 @@ function DefinicionCard({
         )}
       </div>
 
-      <textarea
-        value={definicion}
-        onChange={(e) => { setDefinicion(e.target.value); mark(); }}
-        readOnly={!canEdit}
-        rows={2}
-        placeholder="Definición…"
-        className="w-full rounded-md border border-border bg-background px-3 py-2 font-serif text-base leading-relaxed outline-none focus:ring-2 focus:ring-ring/20 read-only:bg-muted/30"
-      />
+      {canEdit ? (
+        <textarea
+          value={definicion}
+          onChange={(e) => { setDefinicion(e.target.value); mark(); }}
+          rows={2}
+          placeholder="Definición…"
+          className="w-full rounded-md border border-border bg-background px-3 py-2 font-serif text-base leading-relaxed outline-none focus:ring-2 focus:ring-ring/20"
+        />
+      ) : (
+        <p className="whitespace-pre-wrap font-serif text-base leading-relaxed">
+          {definicion?.trim() ? definicion : <span className="italic text-muted-foreground">Sin definición.</span>}
+        </p>
+      )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label className="space-y-1 text-xs">
-          <span className="text-muted-foreground">Marca gramatical</span>
-          <select
-            value={marcaId}
-            onChange={(e) => { setMarcaId(e.target.value); mark(); }}
-            disabled={!canEdit}
-            className="w-full rounded-md border border-border bg-card px-2 py-1.5 text-sm disabled:opacity-70"
-          >
-            <option value="">—</option>
-            {marcas.map((m) => (
-              <option key={m.id_marca} value={m.id_marca}>{m.marca}</option>
-            ))}
-          </select>
-        </label>
-
-        <label className="space-y-1 text-xs">
-          <span className="text-muted-foreground">Orden</span>
-          <input
-            type="number"
-            value={orden ?? ''}
-            onChange={(e) => { setOrden(e.target.value === '' ? null : Number(e.target.value)); mark(); }}
-            readOnly={!canEdit}
-            className="w-full rounded-md border border-border bg-card px-2 py-1.5 text-sm read-only:bg-muted/30"
-          />
-        </label>
-
-        <label className="space-y-1 text-xs">
-          <span className="text-muted-foreground">Compuesto</span>
-          <select
-            value={compuestoId}
-            onChange={(e) => { setCompuestoId(e.target.value); mark(); }}
-            disabled={!canEdit}
-            className="w-full rounded-md border border-border bg-card px-2 py-1.5 text-sm disabled:opacity-70"
-          >
-            <option value="">—</option>
-            {lema.compuestos.map((c) => (
-              <option key={c.id_compuesto} value={c.id_compuesto}>{c.compuesto}</option>
-            ))}
-          </select>
-        </label>
-
-        <label className="space-y-1 text-xs">
-          <span className="text-muted-foreground">Unidad</span>
-          <select
-            value={unidadId}
-            onChange={(e) => { setUnidadId(e.target.value); mark(); }}
-            disabled={!canEdit}
-            className="w-full rounded-md border border-border bg-card px-2 py-1.5 text-sm disabled:opacity-70"
-          >
-            <option value="">—</option>
-            {lema.unidades.map((u) => (
-              <option key={u.id_unidad} value={u.id_unidad}>{u.unidad}</option>
-            ))}
-          </select>
-        </label>
-
-        <label className="space-y-1 text-xs sm:col-span-2">
-          <span className="text-muted-foreground">Pregunta</span>
-          <PreguntaSelector value={pregunta} onChange={(v) => { setPregunta(v); mark(); }} canEdit={canEdit} />
-        </label>
-
-        <label className="space-y-1 text-xs">
-          <span className="text-muted-foreground">Observación</span>
-          <input
-            type="text"
-            value={observacion}
-            onChange={(e) => { setObservacion(e.target.value); mark(); }}
-            readOnly={!canEdit}
-            className="w-full rounded-md border border-border bg-card px-2 py-1.5 text-sm read-only:bg-muted/30"
-          />
-        </label>
-
-        <label className="space-y-1 text-xs">
-          <span className="text-muted-foreground">Respuesta</span>
-          <input
-            type="text"
-            value={respuesta}
-            onChange={(e) => { setRespuesta(e.target.value); mark(); }}
-            readOnly={!canEdit}
-            className="w-full rounded-md border border-border bg-card px-2 py-1.5 text-sm read-only:bg-muted/30"
-          />
-        </label>
-      </div>
+      {canEdit ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="space-y-1 text-xs">
+            <span className="text-muted-foreground">Marca gramatical</span>
+            <select value={marcaId} onChange={(e) => { setMarcaId(e.target.value); mark(); }}
+              className="w-full rounded-md border border-border bg-card px-2 py-1.5 text-sm">
+              <option value="">—</option>
+              {marcas.map((m) => <option key={m.id_marca} value={m.id_marca}>{m.marca}</option>)}
+            </select>
+          </label>
+          <label className="space-y-1 text-xs">
+            <span className="text-muted-foreground">Orden</span>
+            <input type="number" value={orden ?? ''}
+              onChange={(e) => { setOrden(e.target.value === '' ? null : Number(e.target.value)); mark(); }}
+              className="w-full rounded-md border border-border bg-card px-2 py-1.5 text-sm" />
+          </label>
+          <label className="space-y-1 text-xs">
+            <span className="text-muted-foreground">Compuesto</span>
+            {creatingKind === 'compuesto' ? (
+              <div className="flex gap-1">
+                <input
+                  autoFocus
+                  value={newText}
+                  onChange={(e) => setNewText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') { e.preventDefault(); handleCreate(); }
+                    if (e.key === 'Escape') { setCreatingKind(null); setNewText(''); }
+                  }}
+                  placeholder="Nombre del compuesto…"
+                  disabled={creatingBusy}
+                  className="flex-1 rounded-md border border-border bg-card px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-ring/20"
+                />
+                <Button type="button" variant="secondary" size="sm" onClick={handleCreate} disabled={creatingBusy || !newText.trim()}>
+                  {creatingBusy ? '…' : 'Añadir'}
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => { setCreatingKind(null); setNewText(''); }} disabled={creatingBusy} title="Cancelar">
+                  <X size={12} />
+                </Button>
+              </div>
+            ) : (
+              <select value={compuestoId}
+                onChange={(e) => {
+                  if (e.target.value === '__new__') { setCreatingKind('compuesto'); setNewText(''); }
+                  else { setCompuestoId(e.target.value); mark(); }
+                }}
+                className="w-full rounded-md border border-border bg-card px-2 py-1.5 text-sm">
+                <option value="">—</option>
+                {lema.compuestos.map((c) => <option key={c.id_compuesto} value={c.id_compuesto}>{c.compuesto}</option>)}
+                <option value="__new__">+ Nuevo compuesto…</option>
+              </select>
+            )}
+          </label>
+          <label className="space-y-1 text-xs">
+            <span className="text-muted-foreground">Unidad</span>
+            {creatingKind === 'unidad' ? (
+              <div className="flex gap-1">
+                <input
+                  autoFocus
+                  value={newText}
+                  onChange={(e) => setNewText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') { e.preventDefault(); handleCreate(); }
+                    if (e.key === 'Escape') { setCreatingKind(null); setNewText(''); }
+                  }}
+                  placeholder="Nombre de la unidad…"
+                  disabled={creatingBusy}
+                  className="flex-1 rounded-md border border-border bg-card px-2 py-1.5 text-sm outline-none focus:ring-2 focus:ring-ring/20"
+                />
+                <Button type="button" variant="secondary" size="sm" onClick={handleCreate} disabled={creatingBusy || !newText.trim()}>
+                  {creatingBusy ? '…' : 'Añadir'}
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => { setCreatingKind(null); setNewText(''); }} disabled={creatingBusy} title="Cancelar">
+                  <X size={12} />
+                </Button>
+              </div>
+            ) : (
+              <select value={unidadId}
+                onChange={(e) => {
+                  if (e.target.value === '__new__') { setCreatingKind('unidad'); setNewText(''); }
+                  else { setUnidadId(e.target.value); mark(); }
+                }}
+                className="w-full rounded-md border border-border bg-card px-2 py-1.5 text-sm">
+                <option value="">—</option>
+                {lema.unidades.map((u) => <option key={u.id_unidad} value={u.id_unidad}>{u.unidad}</option>)}
+                <option value="__new__">+ Nueva unidad…</option>
+              </select>
+            )}
+          </label>
+          <label className="space-y-1 text-xs sm:col-span-2">
+            <span className="text-muted-foreground">Pregunta</span>
+            <PreguntaSelector value={pregunta} onChange={(v) => { setPregunta(v); mark(); }} canEdit={canEdit} />
+          </label>
+          <label className="space-y-1 text-xs">
+            <span className="text-muted-foreground">Observación</span>
+            <input type="text" value={observacion}
+              onChange={(e) => { setObservacion(e.target.value); mark(); }}
+              className="w-full rounded-md border border-border bg-card px-2 py-1.5 text-sm" />
+          </label>
+          <label className="space-y-1 text-xs">
+            <span className="text-muted-foreground">Respuesta</span>
+            <input type="text" value={respuesta}
+              onChange={(e) => { setRespuesta(e.target.value); mark(); }}
+              className="w-full rounded-md border border-border bg-card px-2 py-1.5 text-sm" />
+          </label>
+        </div>
+      ) : (
+        <dl className="grid gap-2 sm:grid-cols-2 text-sm">
+          <div><dt className="text-xs text-muted-foreground">Marca gramatical</dt>
+            <dd>{marcas.find((m) => String(m.id_marca) === String(marcaId))?.marca || '—'}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">Orden</dt>
+            <dd>{orden ?? '—'}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">Compuesto</dt>
+            <dd>{lema.compuestos.find((c) => String(c.id_compuesto) === String(compuestoId))?.compuesto || '—'}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">Unidad</dt>
+            <dd>{lema.unidades.find((u) => String(u.id_unidad) === String(unidadId))?.unidad || '—'}</dd></div>
+          <div className="sm:col-span-2"><dt className="text-xs text-muted-foreground">Pregunta</dt>
+            <dd>{pregunta?.pregunta || '—'}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">Observación</dt>
+            <dd>{observacion || '—'}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">Respuesta</dt>
+            <dd>{respuesta || '—'}</dd></div>
+        </dl>
+      )}
 
       {canEdit && (
         <label className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -350,17 +429,44 @@ function DefinicionCard({
               {g.texto}
             </Chip>
           ))}
-          {canEdit && availGeos.length > 0 && (
-            <select
-              value=""
-              onChange={(e) => addMn('geosinonimo', e.target.value)}
-              className="rounded-md border border-border bg-card px-1.5 py-0.5 text-xs"
-            >
-              <option value="">+ geo</option>
-              {availGeos.map((g) => (
-                <option key={g.id_geosinonimo} value={g.id_geosinonimo}>{g.geosinonimo_texto}</option>
-              ))}
-            </select>
+          {canEdit && (
+            creatingKind === 'geosinonimo' ? (
+              <div className="flex gap-1">
+                <input
+                  autoFocus
+                  value={newText}
+                  onChange={(e) => setNewText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') { e.preventDefault(); handleCreate(); }
+                    if (e.key === 'Escape') { setCreatingKind(null); setNewText(''); }
+                  }}
+                  placeholder="Nuevo geosinónimo…"
+                  disabled={creatingBusy}
+                  className="w-40 rounded-md border border-border bg-card px-1.5 py-0.5 text-xs outline-none focus:ring-2 focus:ring-ring/20"
+                />
+                <Button type="button" variant="secondary" size="sm" onClick={handleCreate} disabled={creatingBusy || !newText.trim()}>
+                  {creatingBusy ? '…' : 'Añadir'}
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => { setCreatingKind(null); setNewText(''); }} disabled={creatingBusy} title="Cancelar">
+                  <X size={12} />
+                </Button>
+              </div>
+            ) : (
+              <select
+                value=""
+                onChange={(e) => {
+                  if (e.target.value === '__new__') { setCreatingKind('geosinonimo'); setNewText(''); }
+                  else if (e.target.value) addMn('geosinonimo', e.target.value);
+                }}
+                className="rounded-md border border-border bg-card px-1.5 py-0.5 text-xs"
+              >
+                <option value="">+ geo</option>
+                {availGeos.map((g) => (
+                  <option key={g.id_geosinonimo} value={g.id_geosinonimo}>{g.geosinonimo_texto}</option>
+                ))}
+                <option value="__new__">+ Nuevo…</option>
+              </select>
+            )
           )}
         </div>
 
@@ -372,17 +478,44 @@ function DefinicionCard({
               {v.texto}
             </Chip>
           ))}
-          {canEdit && availVars.length > 0 && (
-            <select
-              value=""
-              onChange={(e) => addMn('variante', e.target.value)}
-              className="rounded-md border border-border bg-card px-1.5 py-0.5 text-xs"
-            >
-              <option value="">+ var</option>
-              {availVars.map((v) => (
-                <option key={v.id_variante} value={v.id_variante}>{v.variantes_texto}</option>
-              ))}
-            </select>
+          {canEdit && (
+            creatingKind === 'variante' ? (
+              <div className="flex gap-1">
+                <input
+                  autoFocus
+                  value={newText}
+                  onChange={(e) => setNewText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') { e.preventDefault(); handleCreate(); }
+                    if (e.key === 'Escape') { setCreatingKind(null); setNewText(''); }
+                  }}
+                  placeholder="Nueva variante…"
+                  disabled={creatingBusy}
+                  className="w-40 rounded-md border border-border bg-card px-1.5 py-0.5 text-xs outline-none focus:ring-2 focus:ring-ring/20"
+                />
+                <Button type="button" variant="secondary" size="sm" onClick={handleCreate} disabled={creatingBusy || !newText.trim()}>
+                  {creatingBusy ? '…' : 'Añadir'}
+                </Button>
+                <Button type="button" variant="outline" size="sm" onClick={() => { setCreatingKind(null); setNewText(''); }} disabled={creatingBusy} title="Cancelar">
+                  <X size={12} />
+                </Button>
+              </div>
+            ) : (
+              <select
+                value=""
+                onChange={(e) => {
+                  if (e.target.value === '__new__') { setCreatingKind('variante'); setNewText(''); }
+                  else if (e.target.value) addMn('variante', e.target.value);
+                }}
+                className="rounded-md border border-border bg-card px-1.5 py-0.5 text-xs"
+              >
+                <option value="">+ var</option>
+                {availVars.map((v) => (
+                  <option key={v.id_variante} value={v.id_variante}>{v.variantes_texto}</option>
+                ))}
+                <option value="__new__">+ Nuevo…</option>
+              </select>
+            )
           )}
         </div>
 
@@ -479,6 +612,8 @@ export function DigecuLemaPage() {
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const canEdit = user?.role === 'admin' || user?.role === 'editor';
+  const [editing, setEditing] = useState(isNew);
+  const showEditor = canEdit && editing;
 
   const [ficha, setFicha] = useState<LemaFicha | null>(null);
   const [loading, setLoading] = useState(!isNew);
@@ -577,8 +712,8 @@ export function DigecuLemaPage() {
     } catch (e: any) { toast.error(e?.message ?? 'Error'); }
   }
 
-  async function addHijo(kind: HijoKind, text: string) {
-    if (!ficha) return;
+  async function addHijo(kind: HijoKind, text: string): Promise<any | null> {
+    if (!ficha) return null;
     const bodyMap: Record<HijoKind, Record<string, string>> = {
       compuesto: { compuesto: text },
       variante: { variantes_texto: text },
@@ -594,7 +729,8 @@ export function DigecuLemaPage() {
         unidad: 'unidades',
       };
       setFicha({ ...ficha, [arrKey[kind]]: [...(ficha[arrKey[kind]] as any[]), created] } as LemaFicha);
-    } catch (e: any) { toast.error(e?.message ?? 'Error'); }
+      return created;
+    } catch (e: any) { toast.error(e?.message ?? 'Error'); return null; }
   }
 
   async function removeHijo(kind: HijoKind, hijoId: string) {
@@ -661,7 +797,7 @@ export function DigecuLemaPage() {
 
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex-1 min-w-0 space-y-2">
-          {canEdit ? (
+          {showEditor ? (
             <input
               type="text"
               value={lemaTxt}
@@ -675,7 +811,7 @@ export function DigecuLemaPage() {
           )}
           <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
             <span>id {ficha.lema.id_lema}</span>
-            {canEdit ? (
+            {showEditor ? (
               <label className="flex items-center gap-1.5">
                 <input type="checkbox" checked={exclam} onChange={(e) => { setExclam(e.target.checked); setLemaDirty(true); }} />
                 exclamación
@@ -683,13 +819,21 @@ export function DigecuLemaPage() {
             ) : exclam && <span className="text-xs">exclamación</span>}
           </div>
         </div>
-        {canEdit && (
+        {canEdit && !editing && (
+          <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
+            <Pencil size={14} /> Editar
+          </Button>
+        )}
+        {showEditor && (
           <div className="flex flex-wrap gap-2">
             <Button variant="secondary" size="sm" onClick={saveLema} disabled={savingLema || !lemaDirty}>
               <Save size={14} /> {savingLema ? 'Guardando…' : 'Guardar lema'}
             </Button>
             <Button variant="outline" size="sm" onClick={removeLema}>
               <Trash2 size={14} /> Eliminar
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => setEditing(false)}>
+              <X size={14} /> Salir de edición
             </Button>
           </div>
         )}
@@ -701,7 +845,7 @@ export function DigecuLemaPage() {
             Definiciones{' '}
             <span className="text-sm font-normal text-muted-foreground">({ficha.definiciones.length})</span>
           </h2>
-          {canEdit && (
+          {showEditor && (
             <Button variant="secondary" size="sm" onClick={addDefinicion}>
               <Plus size={14} /> Nueva definición
             </Button>
@@ -722,11 +866,12 @@ export function DigecuLemaPage() {
               lema={ficha}
               marcas={marcas}
               localidades={localidades}
-              canEdit={canEdit}
+              canEdit={showEditor}
               onSaved={(updated) => setFicha((f) => f ? {
                 ...f, definiciones: f.definiciones.map((x) => x.id === updated.id ? updated : x),
               } : f)}
               onDelete={() => removeDefinicion(d.id)}
+              onCreateHijo={addHijo}
             />
           ))}
         </div>
@@ -738,7 +883,7 @@ export function DigecuLemaPage() {
           items={ficha.compuestos}
           getId={(x) => x.id_compuesto}
           getText={(x) => x.compuesto}
-          canEdit={canEdit}
+          canEdit={showEditor}
           onAdd={(t) => addHijo('compuesto', t)}
           onRemove={(id) => removeHijo('compuesto', id)}
         />
@@ -747,7 +892,7 @@ export function DigecuLemaPage() {
           items={ficha.variantes}
           getId={(x) => x.id_variante}
           getText={(x) => x.variantes_texto}
-          canEdit={canEdit}
+          canEdit={showEditor}
           onAdd={(t) => addHijo('variante', t)}
           onRemove={(id) => removeHijo('variante', id)}
         />
@@ -756,7 +901,7 @@ export function DigecuLemaPage() {
           items={ficha.geosinonimos}
           getId={(x) => x.id_geosinonimo}
           getText={(x) => x.geosinonimo_texto}
-          canEdit={canEdit}
+          canEdit={showEditor}
           onAdd={(t) => addHijo('geosinonimo', t)}
           onRemove={(id) => removeHijo('geosinonimo', id)}
         />
@@ -765,7 +910,7 @@ export function DigecuLemaPage() {
           items={ficha.unidades}
           getId={(x) => x.id_unidad}
           getText={(x) => x.unidad}
-          canEdit={canEdit}
+          canEdit={showEditor}
           onAdd={(t) => addHijo('unidad', t)}
           onRemove={(id) => removeHijo('unidad', id)}
         />
