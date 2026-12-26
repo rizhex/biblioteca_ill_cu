@@ -1,14 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink } from 'lucide-react';
 
 interface Pregunta { id: string; label: string; }
 interface Tema { id: string; value: string; label: string; preguntas: Pregunta[]; }
 interface Manifest { temas: Tema[]; }
 
-const PREFIXES = ['lex', 'gll', 'gll0', 'gll1', 'gll2', 'gll3', 'gll4', 'gll5'] as const;
-const GRUPOS = ['', '1', '2', '3'] as const;
-const CLASES = ['Rural', 'Urbano'] as const;
+type MapaTipo = 'lex' | 'gll0';
 
 const BASE = '/atlas-map-old/Vol-I/lexico/mapas';
 
@@ -16,9 +13,7 @@ export function AtlasMapasLinguisticosPage() {
   const [manifest, setManifest] = useState<Manifest | null>(null);
   const [temaId, setTemaId] = useState('');
   const [preguntaId, setPreguntaId] = useState('');
-  const [prefix, setPrefix] = useState('lex');
-  const [grupo, setGrupo] = useState('1');
-  const [clase, setClase] = useState('Rural');
+  const [tipo, setTipo] = useState<MapaTipo>('lex');
 
   useEffect(() => {
     fetch('/atlas-map-old/manifest.json', { cache: 'no-store' })
@@ -36,15 +31,10 @@ export function AtlasMapasLinguisticosPage() {
 
   const tema = useMemo(() => manifest?.temas.find((t) => t.id === temaId), [manifest, temaId]);
 
-  const gruposValidos = useMemo(
-    () => GRUPOS.filter((g) => !(g === '' && prefix === 'lex')),
-    [prefix],
-  );
-
   const url = useMemo(() => {
     if (!temaId || !preguntaId) return null;
-    return `${BASE}/${temaId}/${preguntaId}/${prefix}_${grupo}_${clase}__.html`;
-  }, [temaId, preguntaId, prefix, grupo, clase]);
+    return `${BASE}/${temaId}/${preguntaId}/${tipo}_3_Rural__.html`;
+  }, [temaId, preguntaId, tipo]);
 
   const onLoad = (e: React.SyntheticEvent<HTMLIFrameElement>) => {
     const doc = e.currentTarget.contentDocument;
@@ -66,7 +56,7 @@ export function AtlasMapasLinguisticosPage() {
         <Link to="/atlas" className="text-sm text-muted-foreground hover:text-foreground">← Atlas</Link>
         <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight">Mapas lingüísticos</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Mapas originales del ALCu: variación léxica por localidad y variable social.
+          Mapas originales del ALCu: variación léxica por localidad.
         </p>
       </div>
 
@@ -74,7 +64,7 @@ export function AtlasMapasLinguisticosPage() {
         <p className="text-sm text-muted-foreground">Cargando manifest…</p>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid gap-4 sm:grid-cols-3">
             <Field label="Tema">
               <select
                 value={temaId}
@@ -99,42 +89,38 @@ export function AtlasMapasLinguisticosPage() {
                 ))}
               </select>
             </Field>
-            <Field label="Tipo de mapa">
-              <select
-                value={prefix}
-                onChange={(e) => {
-                  const np = e.target.value;
-                  setPrefix(np);
-                  if (np === 'lex' && grupo === '') setGrupo('1');
-                }}
-                className={selectCls}
-              >
-                {PREFIXES.map((p) => <option key={p} value={p}>{p}</option>)}
-              </select>
-            </Field>
-            <Field label="Grupo social">
-              <select value={grupo} onChange={(e) => setGrupo(e.target.value)} className={selectCls}>
-                {gruposValidos.map((g) => (
-                  <option key={g || 'all'} value={g}>{g || 'Todos'}</option>
-                ))}
-              </select>
-            </Field>
-            <Field label="Clase">
-              <select value={clase} onChange={(e) => setClase(e.target.value)} className={selectCls}>
-                {CLASES.map((c) => <option key={c} value={c}>{c}</option>)}
-              </select>
-            </Field>
-          </div>
-
-          {url && (
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span className="truncate">{url}</span>
-              <a href={url} target="_blank" rel="noreferrer"
-                 className="ml-2 inline-flex shrink-0 items-center gap-1 text-primary hover:underline">
-                Abrir en pestaña nueva <ExternalLink size={11} />
-              </a>
+            <div>
+              <span className="mb-1 block text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                Tipo de mapa
+              </span>
+              <div className="inline-flex h-9 w-full rounded-md border border-border bg-card p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setTipo('lex')}
+                  className={
+                    'flex-1 rounded px-3 text-sm font-medium transition ' +
+                    (tipo === 'lex'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground')
+                  }
+                >
+                  Sociolingüístico
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTipo('gll0')}
+                  className={
+                    'flex-1 rounded px-3 text-sm font-medium transition ' +
+                    (tipo === 'gll0'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground')
+                  }
+                >
+                  Lingüístico
+                </button>
+              </div>
             </div>
-          )}
+          </div>
 
           <div className="overflow-hidden rounded-xl border border-border bg-card">
             {url ? (
