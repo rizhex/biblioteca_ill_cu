@@ -11,6 +11,8 @@ import {
 import type { TipoPregunta, TipoRespuesta } from '../../application/dtos';
 import { BadRequestException } from '@nestjs/common';
 import { Public } from '../../../auth/infrastructure/decorators/public.decorator';
+import { Roles } from '../../../auth/infrastructure/decorators/roles.decorator';
+import { UserRole } from '../../../auth/infrastructure/persistence/typeorm/entities/user.model';
 
 @ApiTags('atlas')
 @Controller('atlas')
@@ -18,11 +20,13 @@ export class AtlasController {
   constructor(private readonly read: AtlasReadService) {}
 
   @Get('informantes')
+  @Roles(UserRole.Admin)
   listInformantes(@Query() query: InformanteQueryDto) {
     return this.read.listInformantes(query);
   }
 
   @Get('informantes/:id')
+  @Roles(UserRole.Admin)
   getInformante(@Param('id') id: string) {
     return this.read.getInformanteFicha(id);
   }
@@ -41,6 +45,7 @@ export class AtlasController {
   }
 
   @Get('respuestas/:tipo')
+  @Roles(UserRole.Admin)
   listRespuestas(@Param('tipo') tipo: string, @Query() query: RespuestaQueryDto) {
     if (!(TIPOS_RESPUESTA as readonly string[]).includes(tipo)) {
       throw new BadRequestException(`tipo debe ser uno de: ${TIPOS_RESPUESTA.join(', ')}`);
