@@ -1,27 +1,44 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { MapaLinguisticoViewer } from './mapa-linguistico-viewer';
 
 interface Pregunta { id: string; label: string; }
 interface Tema { id: string; value: string; label: string; preguntas: Pregunta[]; }
 interface Manifest { temas: Tema[]; }
 
-type MapaTipo = 'lex' | 'gll0';
+type TipoMapa = 'lex' | 'gll';
 type Clase = 'Rural' | 'Urbano';
+type Grupo = '' | '1' | '2' | '3';
 
 export function AtlasMapasLinguisticosPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [manifest, setManifest] = useState<Manifest | null>(null);
   const [imagesMap, setImagesMap] = useState<Record<string, string>>({});
   const [temaId, setTemaId] = useState('');
   const [preguntaId, setPreguntaId] = useState('');
-  const [tipo, setTipo] = useState<MapaTipo>('lex');
+  const [tipoMapa, setTipoMapa] = useState<TipoMapa>('gll');
+  const [prefixActual, setPrefixActual] = useState('gll0');
+  const [grupo, setGrupo] = useState<Grupo>('');
   const [clase, setClase] = useState<Clase>('Rural');
+  const [notFoundQuery, setNotFoundQuery] = useState<string | null>(null);
 
   useEffect(() => {
     fetch('/atlas-map-old/manifest.json', { cache: 'no-store' })
       .then((r) => r.json())
       .then((m: Manifest) => {
         setManifest(m);
+        const qParam = searchParams.get('pregunta');
+        if (qParam) {
+          for (const t of m.temas) {
+            const found = t.preguntas.find((p) => p.id === qParam);
+            if (found) {
+              setTemaId(t.id);
+              setPreguntaId(found.id);
+              return;
+            }
+          }
+          setNotFoundQuery(qParam);
+        }
         const t = m.temas.find((x) => x.preguntas.length > 0) ?? m.temas[0];
         if (t) {
           setTemaId(t.id);
@@ -36,6 +53,31 @@ export function AtlasMapasLinguisticosPage() {
       .catch(() => setImagesMap({}));
   }, []);
 
+  const syncUrlPregunta = (id: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (id) next.set('pregunta', id);
+    else next.delete('pregunta');
+    setSearchParams(next, { replace: true });
+  };
+
+  const onChangeTema = (newTemaId: string) => {
+    const t = manifest?.temas.find((x) => x.id === newTemaId);
+    const firstP = t?.preguntas[0]?.id ?? '';
+    setTemaId(newTemaId);
+    setPreguntaId(firstP);
+    syncUrlPregunta(firstP);
+  };
+
+  const onChangePregunta = (newPreguntaId: string) => {
+    setPreguntaId(newPreguntaId);
+    syncUrlPregunta(newPreguntaId);
+  };
+
+  const onTipoMapaChange = (t: TipoMapa) => {
+    setTipoMapa(t);
+    setPrefixActual(t === 'lex' ? 'lex' : 'gll0');
+  };
+
   const tema = useMemo(() => manifest?.temas.find((t) => t.id === temaId), [manifest, temaId]);
   const preguntaActual = useMemo(
     () => tema?.preguntas.find((p) => p.id === preguntaId) ?? null,
@@ -49,25 +91,23 @@ export function AtlasMapasLinguisticosPage() {
         <Link to="/atlas" className="text-sm text-muted-foreground hover:text-foreground">← Atlas</Link>
         <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight">Mapas lingüísticos</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Mapas originales del ALCu: variación léxica por localidad.
+          Mapas originales del ALCu. La leyenda de respuestas es clickeable: filtra por variante.
         </p>
       </div>
+
+      {notFoundQuery && (
+        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+          La pregunta <strong>#{notFoundQuery}</strong> no tiene mapa lingüístico disponible.
+        </div>
+      )}
 
       {!manifest ? (
         <p className="text-sm text-muted-foreground">Cargando manifest…</p>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <Field label="Tema">
-              <select
-                value={temaId}
-                onChange={(e) => {
-                  const t = manifest.temas.find((x) => x.id === e.target.value);
-                  setTemaId(e.target.value);
-                  setPreguntaId(t?.preguntas[0]?.id ?? '');
-                }}
-                className={selectCls}
-              >
+              <select value={temaId} onChange={(e) => onChangeTema(e.target.value)} className={selectCls}>
                 {manifest.temas.map((t) => (
                   <option key={t.id} value={t.id} disabled={t.preguntas.length === 0}>
                     {t.label} ({t.preguntas.length})
@@ -76,7 +116,7 @@ export function AtlasMapasLinguisticosPage() {
               </select>
             </Field>
             <Field label="Pregunta">
-              <select value={preguntaId} onChange={(e) => setPreguntaId(e.target.value)} className={selectCls}>
+              <select value={preguntaId} onChange={(e) => onChangePregunta(e.target.value)} className={selectCls}>
                 {(tema?.preguntas ?? []).map((p) => (
                   <option key={p.id} value={p.id}>{p.id}. {p.label}</option>
                 ))}
@@ -84,14 +124,22 @@ export function AtlasMapasLinguisticosPage() {
             </Field>
             <ToggleField label="Tipo de mapa">
               <TogglePair
-                value={tipo}
-                onChange={setTipo}
+                value={tipoMapa}
+                onChange={onTipoMapaChange}
                 options={[
+                  { value: 'gll', label: 'Lingüístico' },
                   { value: 'lex', label: 'Sociolingüístico' },
-                  { value: 'gll0', label: 'Lingüístico' },
                 ]}
               />
             </ToggleField>
+            <Field label="Grupo etario">
+              <select value={grupo} onChange={(e) => setGrupo(e.target.value as Grupo)} className={selectCls}>
+                <option value="">Todos</option>
+                <option value="1">1er Grupo Etario</option>
+                <option value="2">2do Grupo Etario</option>
+                <option value="3">3er Grupo Etario</option>
+              </select>
+            </Field>
             <ToggleField label="Clase">
               <TogglePair
                 value={clase}
@@ -130,9 +178,10 @@ export function AtlasMapasLinguisticosPage() {
               <MapaLinguisticoViewer
                 temaId={temaId}
                 preguntaId={preguntaId}
-                prefix={tipo}
-                grupo="3"
+                prefix={prefixActual}
+                grupo={grupo}
                 clase={clase}
+                onPrefixChange={setPrefixActual}
               />
             ) : (
               <p className="p-8 text-center text-sm text-muted-foreground">

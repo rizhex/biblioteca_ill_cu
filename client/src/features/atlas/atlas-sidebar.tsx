@@ -21,9 +21,11 @@ export function AtlasSidebar() {
         <NavLink to="/atlas" end className={linkClass}>
           <Home size={15} /> Inicio
         </NavLink>
-        <NavLink to="/atlas/informantes" className={linkClass}>
-          <Users size={15} /> Informantes
-        </NavLink>
+        {canAdmin && (
+          <NavLink to="/atlas/informantes" className={linkClass}>
+            <Users size={15} /> Informantes
+          </NavLink>
+        )}
         <NavLink to="/atlas/mapa" className={linkClass}>
           <Map size={15} /> Mapa
         </NavLink>

@@ -17,11 +17,6 @@ export const atlasRoute: RouteObject = {
       element: <AtlasRoute />,
       children: [
         { index: true, ...lazyPage(() => import('@/pages/atlas'), 'AtlasHomePage') },
-        { path: 'informantes', ...lazyPage(() => import('@/pages/atlas/informantes'), 'AtlasSearchPage') },
-        {
-          path: 'informantes/:id',
-          ...lazyPage(() => import('@/pages/atlas/informante-detail'), 'AtlasInformanteDetailPage'),
-        },
         {
           path: 'mapas-linguisticos',
           ...lazyPage(() => import('@/pages/atlas/mapas-linguisticos'), 'AtlasMapasLinguisticosPage'),
@@ -35,12 +30,17 @@ export const atlasRoute: RouteObject = {
           ...lazyPage(() => import('@/pages/atlas/pagina'), 'AtlasPaginaPage'),
         },
         {
-          path: 'preguntas/:id/respuestas',
-          ...lazyPage(() => import('@/pages/atlas/respuestas-by-pregunta'), 'AtlasRespuestasByPreguntaPage'),
-        },
-        {
           element: <AdminRoute />,
           children: [
+            { path: 'informantes', ...lazyPage(() => import('@/pages/atlas/informantes'), 'AtlasSearchPage') },
+            {
+              path: 'informantes/:id',
+              ...lazyPage(() => import('@/pages/atlas/informante-detail'), 'AtlasInformanteDetailPage'),
+            },
+            {
+              path: 'preguntas/:id/respuestas',
+              ...lazyPage(() => import('@/pages/atlas/respuestas-by-pregunta'), 'AtlasRespuestasByPreguntaPage'),
+            },
             {
               path: 'admin',
               ...lazyPage(() => import('@/pages/atlas/admin'), 'AtlasAdminPage'),

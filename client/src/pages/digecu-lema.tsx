@@ -952,8 +952,7 @@ function AtlasRespuestasSection({ lemaId }: { lemaId: string | number }) {
         {data.preguntas.map((p) => (
           <li key={p.idPregunta}>
             <Link
-              to={`/atlas/preguntas/${p.idPregunta}/respuestas`}
-              state={{ preguntaText: p.pregunta }}
+              to={`/atlas/mapas-linguisticos?pregunta=${p.idPregunta}`}
               className="flex items-start gap-3 rounded-md border border-border bg-card p-3 text-sm transition hover:border-primary/40"
             >
               <div className="min-w-0 flex-1">
