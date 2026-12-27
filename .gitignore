@@ -55,3 +55,4 @@ client/scripts/out-fase2-frontend.txt
 dumps/
 *.bak-*
 static/
+client/public/source-authors/

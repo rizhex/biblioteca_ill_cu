@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { LibraryBig } from 'lucide-react';
 import { useSources, useMyAssignments } from '@/features/lexicon/hooks';
 import { useAuthStore } from '@/stores/auth.store';
+import { SourceCard } from '@/features/lexicon/source-card';
 
 interface Props {
   mine?: boolean;
@@ -57,32 +58,7 @@ export function SourcesPage({ mine = false }: Props) {
 
       <div className="grid gap-4 md:grid-cols-2">
         {sources.map((s) => (
-          <Link
-            key={s.id}
-            to={`/tesoro/sources/${s.id}`}
-            className="group rounded-xl border border-border bg-card p-6 transition hover:border-primary/40 hover:shadow-md"
-          >
-            <div className="font-serif text-xl font-semibold group-hover:text-primary">
-              {s.title ?? s.fileName ?? 'Diccionario sin título'}
-            </div>
-            {s.fullTitle && (
-              <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{s.fullTitle}</p>
-            )}
-            <div className="mt-4 grid grid-cols-3 gap-2 text-xs">
-              <div>
-                <div className="font-serif text-lg font-semibold">{s.entryCount}</div>
-                <div className="text-muted-foreground">entradas</div>
-              </div>
-              <div>
-                <div className="font-serif text-lg font-semibold">{s.headwordCount}</div>
-                <div className="text-muted-foreground">lemas</div>
-              </div>
-              <div>
-                <div className="font-serif text-lg font-semibold">{s.senseCount}</div>
-                <div className="text-muted-foreground">acepciones</div>
-              </div>
-            </div>
-          </Link>
+          <SourceCard key={s.id} source={s} />
         ))}
       </div>
     </div>

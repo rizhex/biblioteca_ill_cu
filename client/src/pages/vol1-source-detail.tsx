@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Pencil, Plus, ScrollText } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Info, Pencil, Plus, ScrollText } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { useAuthStore } from '@/stores/auth.store';
 import { listVol1Lemas, type Vol1LemaList } from '@/features/vol1/api';
 import { Vol1MarksStyle } from '@/features/vol1/marks-css';
+import { AuthorPhoto } from '@/features/lexicon/source-card';
+import { SourceDetailsModal } from '@/features/lexicon/source-details-modal';
 
 const PAGE_SIZE = 50;
 
@@ -18,6 +20,7 @@ export function Vol1SourceDetailView({ source }: { source: any }) {
 
   const [data, setData] = useState<Vol1LemaList | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showDetails, setShowDetails] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -61,41 +64,51 @@ export function Vol1SourceDetailView({ source }: { source: any }) {
             ← Diccionarios
           </Link>
         )}
-        <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1
-              className="font-serif text-3xl font-semibold tracking-tight"
-              dangerouslySetInnerHTML={{ __html: source.title ?? source.fileName ?? '' }}
-            />
-            {source.fullTitle && (
-              <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{source.fullTitle}</p>
-            )}
-            <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-              <span>{data?.total ?? '…'} lema{(data?.total ?? 0) === 1 ? '' : 's'}</span>
-              {data?.definicionesTotal !== undefined && (
-                <>
-                  <span>·</span>
-                  <span>
-                    {data.definicionesTotal} definici{data.definicionesTotal === 1 ? 'ón' : 'ones'}
-                  </span>
-                </>
+        <div className="mt-2 flex flex-wrap items-start gap-4">
+          <div className="flex flex-1 min-w-0 gap-4">
+            <div className="shrink-0">
+              <AuthorPhoto sourceId={id ?? ''} width={64} height={80} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h1
+                className="font-serif text-3xl font-semibold tracking-tight"
+                dangerouslySetInnerHTML={{ __html: source.title ?? source.fileName ?? '' }}
+              />
+              {source.fullTitle && (
+                <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{source.fullTitle}</p>
               )}
+              <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+                <span>{data?.total ?? '…'} lema{(data?.total ?? 0) === 1 ? '' : 's'}</span>
+                {data?.definicionesTotal !== undefined && (
+                  <>
+                    <span>·</span>
+                    <span>
+                      {data.definicionesTotal} definici{data.definicionesTotal === 1 ? 'ón' : 'ones'}
+                    </span>
+                  </>
+                )}
+              </div>
             </div>
           </div>
-          {canEdit && (
-            <div className="flex flex-wrap gap-2">
-              <Link to={`/tesoro/sources/${id}/lemas/new`}>
-                <Button variant="secondary" size="sm">
-                  <Plus size={14} /> Nuevo lema
-                </Button>
-              </Link>
-              <Link to={`/tesoro/sources/${id}/edit`}>
-                <Button size="sm">
-                  <Pencil size={14} /> Editar
-                </Button>
-              </Link>
-            </div>
-          )}
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => setShowDetails(true)}>
+              <Info size={14} /> Detalles
+            </Button>
+            {canEdit && (
+              <>
+                <Link to={`/tesoro/sources/${id}/lemas/new`}>
+                  <Button variant="secondary" size="sm">
+                    <Plus size={14} /> Nuevo lema
+                  </Button>
+                </Link>
+                <Link to={`/tesoro/sources/${id}/edit`}>
+                  <Button size="sm">
+                    <Pencil size={14} /> Editar
+                  </Button>
+                </Link>
+              </>
+            )}
+          </div>
         </div>
       </div>
 
@@ -175,6 +188,10 @@ export function Vol1SourceDetailView({ source }: { source: any }) {
             </div>
           )}
         </>
+      )}
+
+      {showDetails && (
+        <SourceDetailsModal source={source} onClose={() => setShowDetails(false)} />
       )}
     </div>
   );

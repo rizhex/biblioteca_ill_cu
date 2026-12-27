@@ -24,6 +24,12 @@ export class LexiconQueryService {
          ds.is_published AS "isPublished",
          v.slug AS "volumeSlug", v.title AS "volumeTitle",
          ds.created_at AS "createdAt",
+         ds.author_name AS "authorName",
+         ds.publishing_date AS "publishingDate",
+         ds.publishing_place AS "publishingPlace",
+         ds.publisher AS "publisher",
+         ds.dict_edition AS "dictEdition",
+         ds.original_date_cent AS "originalDateCent",
          COUNT(DISTINCT le.id) AS "entryCount",
          COUNT(DISTINCT h.id)  AS "headwordCount",
          COUNT(DISTINCT s.id)  AS "senseCount"
@@ -51,6 +57,12 @@ export class LexiconQueryService {
       headwordCount: Number(r.headwordCount),
       senseCount: Number(r.senseCount),
       createdAt: r.createdAt?.toISOString?.() ?? r.createdAt,
+      authorName: r.authorName ?? null,
+      publishingDate: r.publishingDate ?? null,
+      publishingPlace: r.publishingPlace ?? null,
+      publisher: r.publisher ?? null,
+      dictEdition: r.dictEdition ?? null,
+      originalDateCent: r.originalDateCent ?? null,
     }));
   }
 
@@ -97,6 +109,14 @@ export class LexiconQueryService {
       geoIso: row.geo_iso ?? null,
       remarks: row.remarks ?? null,
       description: row.description ?? null,
+      authorName: row.author_name ?? null,
+      originalDateCent: row.original_date_cent ?? null,
+      projectName: row.project_name ?? null,
+      transcriptionAuthor: row.transcription_author ?? null,
+      transcriptionDate: row.transcription_date ?? null,
+      revisionAuthor: row.revision_author ?? null,
+      revisionDate: row.revision_date ?? null,
+      externalId: row.external_id ?? null,
     };
   }
 

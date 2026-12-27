@@ -12,17 +12,25 @@ export interface SourceListItemDto {
   senseCount: number;
   isPublished: boolean;
   createdAt: string;
+  authorName: string | null;
+  publishingDate: string | null;
+  publishingPlace: string | null;
+  publisher: string | null;
+  dictEdition: string | null;
+  originalDateCent: string | null;
 }
 
 export interface SourceDetailDto extends SourceListItemDto {
-  publisher: string | null;
-  publishingPlace: string | null;
-  publishingDate: string | null;
-  dictEdition: string | null;
   dictSrcUrl: string | null;
   geoIso: string | null;
   remarks: string | null;
   description: string | null;
+  projectName: string | null;
+  transcriptionAuthor: string | null;
+  transcriptionDate: string | null;
+  revisionAuthor: string | null;
+  revisionDate: string | null;
+  externalId: string | null;
 }
 
 export interface EntryListItemDto {

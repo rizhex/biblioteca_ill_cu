@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   ChevronLeft, ChevronRight, CornerDownRight, Download, FileText,
-  Pencil, Plus, ScrollText,
+  Info, Pencil, Plus, ScrollText,
 } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { useEntries, useExportSource, useSource } from '@/features/lexicon/hooks';
@@ -10,6 +10,8 @@ import { Vol1SourceDetailView } from '@/pages/vol1-source-detail';
 import { useAuthStore } from '@/stores/auth.store';
 import { toast } from 'sonner';
 import { apiBlob, triggerDownload } from '@/lib/api';
+import { AuthorPhoto } from '@/features/lexicon/source-card';
+import { SourceDetailsModal } from '@/features/lexicon/source-details-modal';
 
 export function SourceDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -25,6 +27,7 @@ export function SourceDetailPage() {
   const exp = useExportSource();
 
   const [pdfLoading, setPdfLoading] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
   async function downloadPdf() {
     setPdfLoading(true);
     try {
@@ -72,23 +75,31 @@ export function SourceDetailPage() {
             ← Diccionarios
           </Link>
         )}
-        <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h1 className="font-serif text-3xl font-semibold tracking-tight">
-              {source.title ?? source.fileName}
-            </h1>
-            {source.fullTitle && (
-              <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{source.fullTitle}</p>
-            )}
-            <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-              <span>{source.entryCount} entradas</span>
-              <span>·</span>
-              <span>{source.headwordCount} lemas</span>
-              <span>·</span>
-              <span>{source.senseCount} acepciones</span>
+        <div className="mt-2 flex flex-wrap items-start gap-4">
+          <div className="flex flex-1 min-w-0 gap-4">
+            <div className="shrink-0">
+              <AuthorPhoto sourceId={id ?? ''} width={64} height={80} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h1 className="font-serif text-3xl font-semibold tracking-tight">
+                {source.title ?? source.fileName}
+              </h1>
+              {source.fullTitle && (
+                <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{source.fullTitle}</p>
+              )}
+              <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+                <span>{source.entryCount} entradas</span>
+                <span>·</span>
+                <span>{source.headwordCount} lemas</span>
+                <span>·</span>
+                <span>{source.senseCount} acepciones</span>
+              </div>
             </div>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => setShowDetails(true)}>
+              <Info size={14} /> Detalles
+            </Button>
             <Button variant="outline" size="sm" onClick={() => exp.mutate(id!)} disabled={exp.isPending}>
               <Download size={14} /> Exportar
             </Button>
@@ -217,6 +228,10 @@ export function SourceDetailPage() {
             </div>
           )}
         </>
+      )}
+
+      {showDetails && (
+        <SourceDetailsModal source={source} onClose={() => setShowDetails(false)} />
       )}
     </div>
   );
