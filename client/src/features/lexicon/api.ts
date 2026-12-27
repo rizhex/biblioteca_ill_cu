@@ -53,6 +53,17 @@ export const lexiconVolumesApi = {
     api<VolumeContent[]>(
       `/lexicon/volumes/${encodeURIComponent(idOrSlug)}/contents/${encodeURIComponent(type)}`,
     ),
+  contentsAdmin: (idOrSlug: string) =>
+    api<VolumeContent[]>(`/lexicon/admin/volumes/${encodeURIComponent(idOrSlug)}/contents`),
+  updateContent: (
+    idOrSlug: string,
+    contentId: string,
+    patch: { title?: string | null; content?: string | null; visible?: boolean },
+  ) =>
+    api<VolumeContent>(
+      `/lexicon/admin/volumes/${encodeURIComponent(idOrSlug)}/contents/${contentId}`,
+      { method: 'PATCH', body: JSON.stringify(patch) },
+    ),
 };
 
 import { apiBlob, triggerDownload } from '@/lib/api';
@@ -65,6 +76,9 @@ export interface VolumeContent {
   position: number;
   content: string | null;
   updatedAt: string;
+  visible: boolean;
+  createdAt?: string;
+  volumeId?: string;
 }
 
 export interface ImportResult {

@@ -1,4 +1,4 @@
-import { BadRequestException, Body, Controller, Delete, Param, ParseUUIDPipe, Patch, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, UploadedFile, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { LexiconImportService, ImportResult } from './application/services/lexicon-import.service';
@@ -96,5 +96,25 @@ export class LexiconAdminController {
   async deleteVolume(@Param('id', ParseUUIDPipe) id: string) {
     await this.volumes.delete(id);
     return { deleted: true, volumeId: id };
+  }
+
+  // ---- contenidos de volumen (admin/editor) ----
+
+  @Get('admin/volumes/:idOrSlug/contents')
+  @Roles(UserRole.Admin, UserRole.Editor)
+  @ApiOperation({ summary: 'Listar todos los contenidos de un volumen (admin/editor, incluye ocultos)' })
+  listAllVolumeContents(@Param('idOrSlug') idOrSlug: string) {
+    return this.volumes.listAllContents(idOrSlug);
+  }
+
+  @Patch('admin/volumes/:idOrSlug/contents/:contentId')
+  @Roles(UserRole.Admin, UserRole.Editor)
+  @ApiOperation({ summary: 'Actualizar un contenido de volumen (admin/editor)' })
+  updateVolumeContent(
+    @Param('idOrSlug') idOrSlug: string,
+    @Param('contentId', ParseUUIDPipe) contentId: string,
+    @Body() body: { title?: string | null; content?: string | null; visible?: boolean },
+  ) {
+    return this.volumes.updateContent(idOrSlug, contentId, body);
   }
 }

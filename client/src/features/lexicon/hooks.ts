@@ -398,11 +398,35 @@ export function useMarks() {
   });
 }
 
-export function useVolumeContents(idOrSlug: string | undefined) {
+export function useVolumeContents(idOrSlug: string | undefined, enabled = true) {
   return useQuery({
     queryKey: ['lexicon', 'volume', idOrSlug, 'contents'],
     queryFn: () => lexiconVolumesApi.contents(idOrSlug!),
-    enabled: !!idOrSlug,
+    enabled: !!idOrSlug && enabled,
+  });
+}
+
+export function useVolumeContentsAdmin(idOrSlug: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: ['lexicon', 'volume', idOrSlug, 'contents', 'admin'],
+    queryFn: () => lexiconVolumesApi.contentsAdmin(idOrSlug!),
+    enabled: !!idOrSlug && enabled,
+  });
+}
+
+export function useUpdateVolumeContent(idOrSlug: string | undefined) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      contentId,
+      patch,
+    }: {
+      contentId: string;
+      patch: { title?: string | null; content?: string | null; visible?: boolean };
+    }) => lexiconVolumesApi.updateContent(idOrSlug!, contentId, patch),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['lexicon', 'volume', idOrSlug, 'contents'] });
+    },
   });
 }
 

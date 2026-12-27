@@ -134,4 +134,30 @@ export class VolumeService {
     }
     return items;
   }
+
+  async listAllContents(idOrSlug: string): Promise<VolumeContentEntity[]> {
+    const v = await this.getByIdOrSlug(idOrSlug);
+    return this.contentsRepo.find({
+      where: { volumeId: v.id },
+      order: { position: 'ASC' },
+    });
+  }
+
+  async updateContent(
+    idOrSlug: string,
+    contentId: string,
+    patch: { title?: string | null; content?: string | null; visible?: boolean },
+  ): Promise<VolumeContentEntity> {
+    const v = await this.getByIdOrSlug(idOrSlug);
+    const item = await this.contentsRepo.findOne({
+      where: { id: contentId, volumeId: v.id },
+    });
+    if (!item) {
+      throw new NotFoundException(`Contenido ${contentId} no encontrado en ${idOrSlug}`);
+    }
+    if (patch.title !== undefined) item.title = patch.title;
+    if (patch.content !== undefined) item.content = patch.content;
+    if (patch.visible !== undefined) item.visible = patch.visible;
+    return this.contentsRepo.save(item);
+  }
 }
