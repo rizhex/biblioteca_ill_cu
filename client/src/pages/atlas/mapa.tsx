@@ -185,7 +185,7 @@ export function AtlasMapaPage() {
               return (
                 <li key={l.idLocalidad}>
                   <Link
-                    to={`/atlas?${qs.toString()}`}
+                    to={`/atlas/informantes?${qs.toString()}`}
                     className="flex items-baseline gap-2 rounded px-2 py-1 transition hover:bg-muted"
                   >
                     <span className="inline-flex min-w-[2.5ch] justify-end text-xs font-medium text-primary">

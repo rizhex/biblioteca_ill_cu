@@ -32,7 +32,7 @@ export const sections: LibrarySection[] = [
     name: 'DIGECU',
     description:
       'Diccionario Geolectal de Cuba: lemas, definiciones y distribución geográfica según el Atlas Lingüístico de Cuba.',
-    to: '/digecu',
+    to: '/digecu/inicio',
     icon: MapPin,
     enabled: true,
   },

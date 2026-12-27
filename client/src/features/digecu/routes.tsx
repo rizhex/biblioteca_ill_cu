@@ -17,6 +17,7 @@ export const digecuRoute: RouteObject = {
       element: <DigecuRoute />,
       children: [
         { index: true, ...lazyPage(() => import('@/pages/digecu'), 'DigecuSearchPage') },
+        { path: 'inicio', ...lazyPage(() => import('@/pages/digecu/inicio'), 'DigecuHomePage') },
         { path: ':id', ...lazyPage(() => import('@/pages/digecu-lema'), 'DigecuLemaPage') },
         { path: 'new', ...lazyPage(() => import('@/pages/digecu-lema'), 'DigecuLemaPage') },
         {

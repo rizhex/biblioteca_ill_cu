@@ -16,7 +16,8 @@ export const atlasRoute: RouteObject = {
     {
       element: <AtlasRoute />,
       children: [
-        { index: true, ...lazyPage(() => import('@/pages/atlas'), 'AtlasSearchPage') },
+        { index: true, ...lazyPage(() => import('@/pages/atlas'), 'AtlasHomePage') },
+        { path: 'informantes', ...lazyPage(() => import('@/pages/atlas/informantes'), 'AtlasSearchPage') },
         {
           path: 'informantes/:id',
           ...lazyPage(() => import('@/pages/atlas/informante-detail'), 'AtlasInformanteDetailPage'),

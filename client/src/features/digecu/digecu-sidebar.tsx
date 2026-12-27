@@ -1,5 +1,5 @@
 import { Link, NavLink } from 'react-router-dom';
-import { ArrowLeft, Home, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Home, Search, ShieldCheck } from 'lucide-react';
 import { useAuthStore } from '@/stores/auth.store';
 import { cn } from '@/lib/utils';
 
@@ -12,7 +12,8 @@ interface NavItem {
 }
 
 const items: NavItem[] = [
-  { to: '/digecu', label: 'Inicio', icon: Home, end: true },
+  { to: '/digecu/inicio', label: 'Inicio', icon: Home, end: true },
+  { to: '/digecu', label: 'Buscar lemas', icon: Search, end: true },
   { to: '/digecu/admin', label: 'Administración', icon: ShieldCheck, roles: ['admin'] },
 ];
 

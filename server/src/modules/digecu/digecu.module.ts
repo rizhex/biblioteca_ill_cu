@@ -5,6 +5,8 @@ import { DigecuWriteController } from './digecu-write.controller';
 import { DigecuService } from './digecu.service';
 import { DigecuWriteService } from './digecu-write.service';
 import { DigecuAtlasController } from './digecu-atlas.controller';
+import { DigecuPaginasController } from './digecu-paginas.controller';
+import { DigecuPaginasService } from './digecu-paginas.service';
 import { DigecuAtlasService } from './digecu-atlas.service';
 import { Lema, MarcaGramatical, Lexicotema } from './infrastructure/persistence/typeorm/entities/entities-lema';
 import { Compuesto, Variante, Geosinonimo, Unidad, Definicion } from './infrastructure/persistence/typeorm/entities/entities-lexico';
@@ -18,7 +20,7 @@ import { Lexicopregunta, DefinicionGeosinonimo, DefinicionLocalidad, DefinicionV
     Provincia, Municipio, Localidad,
     Lexicopregunta, DefinicionGeosinonimo, DefinicionLocalidad, DefinicionVariante, Repertorio,
   ])],
-  controllers: [DigecuController, DigecuWriteController, DigecuAtlasController],
-  providers: [DigecuService, DigecuWriteService, DigecuAtlasService],
+  controllers: [DigecuController, DigecuWriteController, DigecuAtlasController, DigecuPaginasController],
+  providers: [DigecuService, DigecuWriteService, DigecuAtlasService, DigecuPaginasService],
 })
 export class DigecuModule {}

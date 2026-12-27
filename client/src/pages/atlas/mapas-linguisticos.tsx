@@ -11,6 +11,7 @@ type Clase = 'Rural' | 'Urbano';
 
 export function AtlasMapasLinguisticosPage() {
   const [manifest, setManifest] = useState<Manifest | null>(null);
+  const [imagesMap, setImagesMap] = useState<Record<string, string>>({});
   const [temaId, setTemaId] = useState('');
   const [preguntaId, setPreguntaId] = useState('');
   const [tipo, setTipo] = useState<MapaTipo>('lex');
@@ -28,9 +29,19 @@ export function AtlasMapasLinguisticosPage() {
         }
       })
       .catch(() => setManifest(null));
+
+    fetch('/atlas-map-old/manifest-images.json', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((m: Record<string, string>) => setImagesMap(m ?? {}))
+      .catch(() => setImagesMap({}));
   }, []);
 
   const tema = useMemo(() => manifest?.temas.find((t) => t.id === temaId), [manifest, temaId]);
+  const preguntaActual = useMemo(
+    () => tema?.preguntas.find((p) => p.id === preguntaId) ?? null,
+    [tema, preguntaId],
+  );
+  const questionImage = preguntaId ? imagesMap[preguntaId] ?? null : null;
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -92,6 +103,27 @@ export function AtlasMapasLinguisticosPage() {
               />
             </ToggleField>
           </div>
+
+          {questionImage && (
+            <div className="flex flex-wrap items-start gap-4 rounded-xl border border-border bg-card p-4">
+              <img
+                src={`/atlas-map-old/Vol-I/images/preguntas/lexico/${questionImage}`}
+                alt={preguntaActual?.label ?? 'Imagen de la pregunta'}
+                className="max-h-48 rounded-md border border-border bg-white object-contain"
+              />
+              <div className="min-w-[200px] flex-1 pt-1">
+                <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                  Imagen de la pregunta
+                </div>
+                <div className="mt-1 font-serif text-lg font-semibold">
+                  {preguntaActual?.label ?? `Pregunta ${preguntaId}`}
+                </div>
+                <div className="mt-1 text-xs text-muted-foreground">
+                  {tema?.label}
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="overflow-hidden rounded-xl border border-border bg-card">
             {temaId && preguntaId ? (

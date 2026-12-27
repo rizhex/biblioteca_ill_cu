@@ -120,3 +120,28 @@ export function updateInformante(
 export function deleteInformante(id: string): Promise<void> {
   return api<void>(`/atlas/informantes/${id}`, { method: 'DELETE' });
 }
+
+export function updatePagina(
+  codigo: string,
+  body: { contenido?: string; titulo?: string },
+): Promise<PaginaHtml> {
+  return api<PaginaHtml>(`/atlas/paginas/${encodeURIComponent(codigo)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  });
+}
+
+export function createPagina(body: {
+  codigo: string;
+  contenido?: string;
+  titulo?: string;
+}): Promise<PaginaHtml> {
+  return api<PaginaHtml>('/atlas/paginas', {
+    method: 'POST',
+    body: JSON.stringify(body),
+  });
+}
+
+export function deletePagina(codigo: string): Promise<void> {
+  return api<void>(`/atlas/paginas/${encodeURIComponent(codigo)}`, { method: 'DELETE' });
+}

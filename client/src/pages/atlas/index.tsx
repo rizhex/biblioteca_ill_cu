@@ -7,18 +7,11 @@ import { listPaginas, updatePagina } from '@/features/atlas/api';
 import type { PaginaHtml } from '@/features/atlas/types';
 import { toast } from 'sonner';
 
-const PAGE_ORDER = [
-  'introduccion', 'generalidades', 'caracteristicas',
-  'informantes', 'abreviaturas', 'acerca',
-];
+const PAGE_ORDER = ['introduccion', 'informantes'];
 
 const PAGE_LABELS: Record<string, string> = {
   introduccion: 'Introducción',
-  generalidades: 'Generalidades',
-  caracteristicas: 'Características',
   informantes: 'Sobre los informantes',
-  abreviaturas: 'Abreviaturas',
-  acerca: 'Acerca de la obra',
 };
 
 const QUICK_SECTIONS = [
@@ -56,7 +49,7 @@ export function AtlasHomePage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const sorted = [...paginas].sort((a, b) => {
+  const sorted = paginas.filter((p) => PAGE_ORDER.includes(p.codigo)).sort((a, b) => {
     const ai = PAGE_ORDER.indexOf(a.codigo);
     const bi = PAGE_ORDER.indexOf(b.codigo);
     const av = ai === -1 ? 999 : ai;

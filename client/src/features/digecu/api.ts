@@ -185,3 +185,23 @@ export interface AtlasRespuestasForLema {
 export function getAtlasRespuestasForLema(lemaId: string | number): Promise<AtlasRespuestasForLema> {
   return api<AtlasRespuestasForLema>(`/digecu/lemas/${lemaId}/atlas-respuestas`);
 }
+
+export interface DigecuPagina {
+  codigo: string;
+  titulo: string | null;
+  contenido: string | null;
+}
+
+export function listDigecuPaginas(): Promise<DigecuPagina[]> {
+  return api<DigecuPagina[]>('/digecu/paginas');
+}
+
+export function updateDigecuPagina(
+  codigo: string,
+  body: { contenido?: string; titulo?: string },
+): Promise<DigecuPagina> {
+  return api<DigecuPagina>(`/digecu/paginas/${encodeURIComponent(codigo)}`, {
+    method: 'PATCH',
+    body: JSON.stringify(body),
+  });
+}
