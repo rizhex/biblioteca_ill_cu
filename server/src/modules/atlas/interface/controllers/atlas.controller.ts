@@ -1,6 +1,7 @@
 import { Controller, Get, Param, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { AtlasReadService } from '../../application/services';
+import { AtlasMapaDinamicoService } from '../../application/services/atlas-mapa-dinamico.service';
 import {
   InformanteQueryDto,
   PreguntaQueryDto,
@@ -17,7 +18,10 @@ import { UserRole } from '../../../auth/infrastructure/persistence/typeorm/entit
 @ApiTags('atlas')
 @Controller('atlas')
 export class AtlasController {
-  constructor(private readonly read: AtlasReadService) {}
+  constructor(
+    private readonly read: AtlasReadService,
+    private readonly mapaDinamico: AtlasMapaDinamicoService,
+  ) {}
 
   @Get('informantes')
   @Roles(UserRole.Admin)
@@ -66,6 +70,15 @@ export class AtlasController {
   @Get('paginas/:codigo')
   getPagina(@Param('codigo') codigo: string) {
     return this.read.getPagina(codigo);
+  }
+
+  @Get('mapa-dinamico/:preguntaId')
+  getMapaDinamico(
+    @Param('preguntaId') preguntaId: string,
+    @Query('grupo') grupo?: string,
+    @Query('clase') clase?: string,
+  ) {
+    return this.mapaDinamico.getMapa(preguntaId, grupo ?? '', clase ?? 'Rural');
   }
 
   @Public()

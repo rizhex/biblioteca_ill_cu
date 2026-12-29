@@ -31,7 +31,7 @@ import {
   PAGINA_HTML_REPOSITORY,
   SETTINGS_REPOSITORY,
 } from './domain/repositories';
-import { AtlasReadService, AtlasWriteService } from './application/services';
+import { AtlasReadService, AtlasWriteService, AtlasMapaDinamicoService } from './application/services';
 import { AtlasController, AtlasWriteController } from './interface/controllers';
 
 @Module({
@@ -61,8 +61,7 @@ import { AtlasController, AtlasWriteController } from './interface/controllers';
     { provide: PAGINA_HTML_REPOSITORY, useClass: PaginaHtmlTypeOrmRepository },
     { provide: SETTINGS_REPOSITORY, useClass: SettingsTypeOrmRepository },
     AtlasReadService,
-    AtlasWriteService,
-  ],
+    AtlasWriteService, AtlasMapaDinamicoService],
   exports: [
     INFORMANTE_REPOSITORY,
     TEMA_REPOSITORY,
