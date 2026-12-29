@@ -18,6 +18,8 @@ export interface SourceListItemDto {
   publisher: string | null;
   dictEdition: string | null;
   originalDateCent: string | null;
+  coverFilename: string | null;
+  authorPhotoFilename: string | null;
 }
 
 export interface SourceDetailDto extends SourceListItemDto {

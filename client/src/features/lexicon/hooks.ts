@@ -1,6 +1,14 @@
 import { api } from '@/lib/api';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { lexiconApi, lexiconVolumesApi, type CatalogsResponse } from './api';
+import {
+  assignSourcePhoto,
+  lexiconApi,
+  lexiconVolumesApi,
+  listSourcePhotos,
+  removeSourcePhoto,
+  uploadSourcePhoto,
+  type CatalogsResponse,
+} from './api';
 
 export function useSources(volumeId?: string) {
   return useQuery({
@@ -450,5 +458,52 @@ export function useSetPublished() {
     },
     onError: (e) =>
       toast.error((e as { message?: string }).message ?? 'Error al cambiar publicación'),
+  });
+}
+
+
+// ---- Source photos (admin) ----
+
+export function useSourcePhotos() {
+  return useQuery({
+    queryKey: ['lexicon', 'source-photos'],
+    queryFn: () => listSourcePhotos().then((r) => r.files),
+  });
+}
+
+export function useUploadSourcePhoto() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      sourceId, kind, file,
+    }: { sourceId: string; kind: 'cover' | 'author'; file: File }) =>
+      uploadSourcePhoto(sourceId, kind, file),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['lexicon'] });
+    },
+  });
+}
+
+export function useAssignSourcePhoto() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      sourceId, kind, filename,
+    }: { sourceId: string; kind: 'cover' | 'author'; filename: string }) =>
+      assignSourcePhoto(sourceId, kind, filename),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['lexicon'] });
+    },
+  });
+}
+
+export function useRemoveSourcePhoto() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ sourceId, kind }: { sourceId: string; kind: 'cover' | 'author' }) =>
+      removeSourcePhoto(sourceId, kind),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['lexicon'] });
+    },
   });
 }

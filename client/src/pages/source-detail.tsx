@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import {
   ChevronLeft, ChevronRight, CornerDownRight, Download, FileText,
-  Info, Pencil, Plus, ScrollText,
+  Camera, Info, Pencil, Plus, ScrollText,
 } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { useEntries, useExportSource, useSource } from '@/features/lexicon/hooks';
@@ -10,8 +10,9 @@ import { Vol1SourceDetailView } from '@/pages/vol1-source-detail';
 import { useAuthStore } from '@/stores/auth.store';
 import { toast } from 'sonner';
 import { apiBlob, triggerDownload } from '@/lib/api';
-import { AuthorPhoto } from '@/features/lexicon/source-card';
+import { CoverPhoto } from '@/features/lexicon/source-card';
 import { SourceDetailsModal } from '@/features/lexicon/source-details-modal';
+import { SourcePhotosModal } from '@/features/lexicon/source-photos-modal';
 
 export function SourceDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -28,6 +29,7 @@ export function SourceDetailPage() {
 
   const [pdfLoading, setPdfLoading] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
+  const [showPhotos, setShowPhotos] = useState(false);
   async function downloadPdf() {
     setPdfLoading(true);
     try {
@@ -78,7 +80,7 @@ export function SourceDetailPage() {
         <div className="mt-2 flex flex-wrap items-start gap-4">
           <div className="flex flex-1 min-w-0 gap-4">
             <div className="shrink-0">
-              <AuthorPhoto sourceId={id ?? ''} width={64} height={80} />
+              <CoverPhoto coverFilename={source.coverFilename} width={64} height={80} />
             </div>
             <div className="min-w-0 flex-1">
               <h1 className="font-serif text-3xl font-semibold tracking-tight">
@@ -100,6 +102,11 @@ export function SourceDetailPage() {
             <Button variant="outline" size="sm" onClick={() => setShowDetails(true)}>
               <Info size={14} /> Detalles
             </Button>
+            {user?.role === 'admin' && (
+              <Button variant="outline" size="sm" onClick={() => setShowPhotos(true)}>
+                <Camera size={14} /> Fotos
+              </Button>
+            )}
             <Button variant="outline" size="sm" onClick={() => exp.mutate(id!)} disabled={exp.isPending}>
               <Download size={14} /> Exportar
             </Button>
@@ -232,6 +239,9 @@ export function SourceDetailPage() {
 
       {showDetails && (
         <SourceDetailsModal source={source} onClose={() => setShowDetails(false)} />
+      )}
+      {showPhotos && (
+        <SourcePhotosModal source={source} onClose={() => setShowPhotos(false)} />
       )}
     </div>
   );

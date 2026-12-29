@@ -8,6 +8,7 @@ import { AssignEditorDto } from './application/dto/assign-editor.dto';
 import { SetPublishedDto } from './application/dto/set-published.dto';
 import { CreateVolumeDto, UpdateVolumeDto } from './application/dto/write/volume.dto';
 import { VolumeService } from './application/services/volume.service';
+import { SourcePhotoService, PhotoKind } from './application/services/source-photo.service';
 import { Roles } from '../auth/infrastructure/decorators/roles.decorator';
 import { UserRole } from '../auth/infrastructure/persistence/typeorm/entities/user.model';
 
@@ -25,6 +26,7 @@ export class LexiconAdminController {
     private readonly adminService: LexiconAdminService,
     private readonly writeService: LexiconWriteService,
     private readonly volumes: VolumeService,
+    private readonly sourcePhotos: SourcePhotoService,
   ) {}
 
   @Post('import')
@@ -116,5 +118,57 @@ export class LexiconAdminController {
     @Body() body: { title?: string | null; content?: string | null; visible?: boolean },
   ) {
     return this.volumes.updateContent(idOrSlug, contentId, body);
+  }
+
+  // ---- fotos de fuentes (portada + autor + banco) ----
+
+  @Get('source-photos')
+  @ApiOperation({ summary: 'Listar banco de fotos disponibles (admin)' })
+  listSourcePhotos() {
+    return { files: this.sourcePhotos.listBank() };
+  }
+
+  @Post('sources/:id/photo/:kind')
+  @ApiOperation({ summary: 'Subir nueva foto y asignar (admin). kind=cover|author' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: { type: 'object', properties: { file: { type: 'string', format: 'binary' } } },
+  })
+  @UseInterceptors(FileInterceptor('file'))
+  uploadSourcePhoto(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('kind') kind: string,
+    @UploadedFile() file: UploadedXmlFile,
+  ) {
+    if (kind !== 'cover' && kind !== 'author') {
+      throw new BadRequestException('kind debe ser "cover" o "author"');
+    }
+    if (!file) throw new BadRequestException('Falta el archivo "file"');
+    return this.sourcePhotos.uploadAndAssign(id, kind as PhotoKind, file.buffer, file.originalname);
+  }
+
+  @Patch('sources/:id/photo/:kind')
+  @ApiOperation({ summary: 'Asignar foto del banco (admin). kind=cover|author' })
+  assignSourcePhoto(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('kind') kind: string,
+    @Body() body: { filename: string },
+  ) {
+    if (kind !== 'cover' && kind !== 'author') {
+      throw new BadRequestException('kind debe ser "cover" o "author"');
+    }
+    return this.sourcePhotos.assignFromBank(id, kind as PhotoKind, body.filename);
+  }
+
+  @Delete('sources/:id/photo/:kind')
+  @ApiOperation({ summary: 'Quitar foto asignada (admin). No borra el archivo del banco.' })
+  removeSourcePhoto(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('kind') kind: string,
+  ) {
+    if (kind !== 'cover' && kind !== 'author') {
+      throw new BadRequestException('kind debe ser "cover" o "author"');
+    }
+    return this.sourcePhotos.removePhoto(id, kind as PhotoKind);
   }
 }

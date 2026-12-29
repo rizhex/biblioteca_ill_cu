@@ -267,3 +267,42 @@ export const lexiconCatalogsApi = {
       body: JSON.stringify({ code }),
     }),
 };
+
+// ---- Source photos (admin) ----
+
+export function listSourcePhotos(): Promise<{ files: string[] }> {
+  return api<{ files: string[] }>('/lexicon/source-photos');
+}
+
+export function uploadSourcePhoto(
+  sourceId: string,
+  kind: 'cover' | 'author',
+  file: File,
+): Promise<{ filename: string }> {
+  const fd = new FormData();
+  fd.append('file', file);
+  return api<{ filename: string }>(`/lexicon/sources/${sourceId}/photo/${kind}`, {
+    method: 'POST',
+    body: fd,
+  });
+}
+
+export function assignSourcePhoto(
+  sourceId: string,
+  kind: 'cover' | 'author',
+  filename: string,
+): Promise<{ filename: string }> {
+  return api<{ filename: string }>(`/lexicon/sources/${sourceId}/photo/${kind}`, {
+    method: 'PATCH',
+    body: JSON.stringify({ filename }),
+  });
+}
+
+export function removeSourcePhoto(
+  sourceId: string,
+  kind: 'cover' | 'author',
+): Promise<{ ok: true }> {
+  return api<{ ok: true }>(`/lexicon/sources/${sourceId}/photo/${kind}`, {
+    method: 'DELETE',
+  });
+}

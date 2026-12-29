@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import DOMPurify from 'dompurify';
 import { X } from 'lucide-react';
 import type { SourceDetail } from './types';
+import { AuthorPhoto, CoverPhoto } from './source-card';
 
 interface Props {
   source: SourceDetail;
@@ -52,18 +53,31 @@ export function SourceDetailsModal({ source, onClose }: Props) {
         </div>
 
         <div className="space-y-5 p-6">
-          <div>
-            <h3
-              className="font-serif text-xl font-semibold italic"
-              dangerouslySetInnerHTML={{ __html: source.title ?? source.fileName ?? '—' }}
-            />
-            {source.fullTitle && (
-              <p className="mt-1 text-sm text-muted-foreground">{source.fullTitle}</p>
-            )}
+          <div className="flex items-start gap-4">
+            <div className="shrink-0">
+              <CoverPhoto coverFilename={source.coverFilename} width={80} height={108} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <h3
+                className="font-serif text-xl font-semibold italic"
+                dangerouslySetInnerHTML={{ __html: source.title ?? source.fileName ?? '—' }}
+              />
+              {source.fullTitle && (
+                <p className="mt-1 text-sm text-muted-foreground">{source.fullTitle}</p>
+              )}
+            </div>
           </div>
 
           <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-            <DetailItem label="Autor" value={source.authorName} />
+            {source.authorName && (
+              <div className="flex items-center gap-3 sm:col-span-2">
+                <AuthorPhoto authorPhotoFilename={source.authorPhotoFilename} width={56} height={72} />
+                <div>
+                  <dt className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Autor</dt>
+                  <dd className="mt-0.5 text-sm">{source.authorName}</dd>
+                </div>
+              </div>
+            )}
             <DetailItem label="Siglo / fecha original" value={source.originalDateCent} />
             <DetailItem label="Lugar de publicación" value={source.publishingPlace} />
             <DetailItem label="Editorial" value={source.publisher} />

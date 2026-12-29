@@ -30,6 +30,8 @@ export class LexiconQueryService {
          ds.publisher AS "publisher",
          ds.dict_edition AS "dictEdition",
          ds.original_date_cent AS "originalDateCent",
+         ds.cover_filename AS "coverFilename",
+         ds.author_photo_filename AS "authorPhotoFilename",
          COUNT(DISTINCT le.id) AS "entryCount",
          COUNT(DISTINCT h.id)  AS "headwordCount",
          COUNT(DISTINCT s.id)  AS "senseCount"
@@ -63,6 +65,8 @@ export class LexiconQueryService {
       publisher: r.publisher ?? null,
       dictEdition: r.dictEdition ?? null,
       originalDateCent: r.originalDateCent ?? null,
+      coverFilename: r.coverFilename ?? null,
+      authorPhotoFilename: r.authorPhotoFilename ?? null,
     }));
   }
 
@@ -117,6 +121,8 @@ export class LexiconQueryService {
       revisionAuthor: row.revision_author ?? null,
       revisionDate: row.revision_date ?? null,
       externalId: row.external_id ?? null,
+      coverFilename: row.cover_filename ?? null,
+      authorPhotoFilename: row.author_photo_filename ?? null,
     };
   }
 

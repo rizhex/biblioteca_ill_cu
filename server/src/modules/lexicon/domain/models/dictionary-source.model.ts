@@ -21,6 +21,8 @@ export interface DictionarySource {
   volumeId: string | null;
   externalId: string | null;
   authorName: string | null;
+  coverFilename: string | null;
+  authorPhotoFilename: string | null;
   isPublished: boolean;
   createdAt: Date;
   updatedAt: Date;

@@ -32,6 +32,8 @@ export class DictionarySourceEntity implements DictionarySource {
   @Column({ name: 'file_name', type: 'varchar', length: 255, nullable: true }) fileName: string | null;
   @Column({ name: 'external_id', type: 'varchar', length: 50, nullable: true }) externalId: string | null;
   @Column({ name: 'author_name', type: 'varchar', length: 255, nullable: true }) authorName: string | null;
+  @Column({ name: 'cover_filename', type: 'varchar', length: 255, nullable: true }) coverFilename: string | null;
+  @Column({ name: 'author_photo_filename', type: 'varchar', length: 255, nullable: true }) authorPhotoFilename: string | null;
 
   @Column({ name: 'assigned_editor_id', type: 'uuid', nullable: true }) assignedEditorId: string | null;
   @ManyToOne(() => UserEntity, { nullable: true, onDelete: 'SET NULL' })

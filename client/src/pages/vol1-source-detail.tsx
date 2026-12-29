@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Info, Pencil, Plus, ScrollText } from 'lucide-react';
+import { Camera, ChevronLeft, ChevronRight, Info, Pencil, Plus, ScrollText } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { useAuthStore } from '@/stores/auth.store';
 import { listVol1Lemas, type Vol1LemaList } from '@/features/vol1/api';
 import { Vol1MarksStyle } from '@/features/vol1/marks-css';
-import { AuthorPhoto } from '@/features/lexicon/source-card';
+import { CoverPhoto } from '@/features/lexicon/source-card';
 import { SourceDetailsModal } from '@/features/lexicon/source-details-modal';
+import { SourcePhotosModal } from '@/features/lexicon/source-photos-modal';
 
 const PAGE_SIZE = 50;
 
@@ -21,6 +22,7 @@ export function Vol1SourceDetailView({ source }: { source: any }) {
   const [data, setData] = useState<Vol1LemaList | null>(null);
   const [loading, setLoading] = useState(true);
   const [showDetails, setShowDetails] = useState(false);
+  const [showPhotos, setShowPhotos] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -67,7 +69,7 @@ export function Vol1SourceDetailView({ source }: { source: any }) {
         <div className="mt-2 flex flex-wrap items-start gap-4">
           <div className="flex flex-1 min-w-0 gap-4">
             <div className="shrink-0">
-              <AuthorPhoto sourceId={id ?? ''} width={64} height={80} />
+              <CoverPhoto coverFilename={source.coverFilename} width={64} height={80} />
             </div>
             <div className="min-w-0 flex-1">
               <h1
@@ -94,6 +96,11 @@ export function Vol1SourceDetailView({ source }: { source: any }) {
             <Button variant="outline" size="sm" onClick={() => setShowDetails(true)}>
               <Info size={14} /> Detalles
             </Button>
+            {user?.role === 'admin' && (
+              <Button variant="outline" size="sm" onClick={() => setShowPhotos(true)}>
+                <Camera size={14} /> Fotos
+              </Button>
+            )}
             {canEdit && (
               <>
                 <Link to={`/tesoro/sources/${id}/lemas/new`}>
@@ -192,6 +199,9 @@ export function Vol1SourceDetailView({ source }: { source: any }) {
 
       {showDetails && (
         <SourceDetailsModal source={source} onClose={() => setShowDetails(false)} />
+      )}
+      {showPhotos && (
+        <SourcePhotosModal source={source} onClose={() => setShowPhotos(false)} />
       )}
     </div>
   );

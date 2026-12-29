@@ -26,6 +26,7 @@ import { LexiconVolumeController } from './lexicon-volume.controller';
 import { VolumeContentEntity } from './infrastructure/persistence/typeorm/entities/volume-content.entity';
 import { MarkEntity } from './infrastructure/persistence/typeorm/entities/mark.entity';
 import { VolumeService } from './application/services/volume.service';
+import { SourcePhotoService } from './application/services/source-photo.service';
 
 @Module({
   imports: [
@@ -55,6 +56,7 @@ import { VolumeService } from './application/services/volume.service';
     LexiconExportService,
     CatalogService,
     VolumeService,
+    SourcePhotoService,
     AssignedToGuard,
   ],
   exports: [
