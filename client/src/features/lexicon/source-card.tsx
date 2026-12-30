@@ -34,7 +34,7 @@ export function CoverPhoto({
     );
   }
 
-  const src = `/source-photos/${coverFilename}`;
+  const src = `/api/lexicon/source-photos/${coverFilename}/raw`;
 
   return (
     <>
@@ -85,7 +85,7 @@ export function AuthorPhoto({
     );
   }
 
-  const src = `/source-photos/${authorPhotoFilename}`;
+  const src = `/api/lexicon/source-photos/${authorPhotoFilename}/raw`;
 
   return (
     <>

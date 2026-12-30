@@ -124,8 +124,8 @@ export class LexiconAdminController {
 
   @Get('source-photos')
   @ApiOperation({ summary: 'Listar banco de fotos disponibles (admin)' })
-  listSourcePhotos() {
-    return { files: this.sourcePhotos.listBank() };
+  async listSourcePhotos() {
+    return { files: await this.sourcePhotos.listBank() };
   }
 
   @Post('sources/:id/photo/:kind')

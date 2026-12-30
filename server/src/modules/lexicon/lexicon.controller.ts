@@ -1,7 +1,8 @@
-import { Controller, Get, Param, ParseUUIDPipe, Post, Query, Res, Body, ParseIntPipe, DefaultValuePipe } from '@nestjs/common';
+import {  Controller, Get, Param, ParseUUIDPipe, Post, Query, Res, Body, ParseIntPipe, DefaultValuePipe, NotFoundException } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { LexiconQueryService } from './application/services/lexicon-query.service';
+import { SourcePhotoService } from './application/services/source-photo.service';
 import { LexiconPdfService } from './application/services/lexicon-pdf.service';
 import { CatalogService } from './application/services/catalog.service';
 import {
@@ -21,11 +22,10 @@ import type { JwtPayload } from '../auth/infrastructure/jwt/jwt-payload.interfac
 @ApiTags('lexicon (public)')
 @Controller('lexicon')
 export class LexiconController {
-  constructor(
-    private readonly queryService: LexiconQueryService,
+  constructor(private readonly queryService: LexiconQueryService,
     private readonly pdfService: LexiconPdfService,
     private readonly catalogs: CatalogService,
-  ) {}
+    private readonly sourcePhotos: SourcePhotoService,) {}
 
   @Public() @Get('sources')
   @ApiOperation({ summary: 'Lista de diccionarios (opcionalmente filtrada por volumen)' })
@@ -141,4 +141,15 @@ export class LexiconController {
     const n = Math.min(50, Math.max(1, limit));
     return this.queryService.autocomplete(q ?? '', n, !!user);
   }
+
+  @Public()
+  @Get('source-photos/:filename/raw')
+  async getSourcePhotoRaw(@Param('filename') filename: string, @Res() res: Response) {
+    const photo = await this.sourcePhotos.getPhotoData(filename);
+    if (!photo) throw new NotFoundException(`Foto ${filename} no encontrada`);
+    res.setHeader('Content-Type', photo.contentType);
+    res.setHeader('Cache-Control', 'public, max-age=604800, immutable');
+    res.send(photo.data);
+  }
+
 }

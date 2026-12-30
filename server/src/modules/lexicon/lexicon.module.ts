@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { DictionarySourceEntity } from './infrastructure/persistence/typeorm/entities/dictionary-source.entity';
+import { SourcePhotoEntity } from './infrastructure/persistence/typeorm/entities/source-photo.entity';
 import { VolumeEntity } from './infrastructure/persistence/typeorm/entities/volume.entity';
 import { LexicalEntryEntity } from './infrastructure/persistence/typeorm/entities/lexical-entry.entity';
 import { HeadwordEntity } from './infrastructure/persistence/typeorm/entities/headword.entity';
@@ -32,6 +33,7 @@ import { SourcePhotoService } from './application/services/source-photo.service'
   imports: [
     TypeOrmModule.forFeature([
       DictionarySourceEntity,
+      SourcePhotoEntity,
       LexicalEntryEntity,
       HeadwordEntity,
       SenseEntity,

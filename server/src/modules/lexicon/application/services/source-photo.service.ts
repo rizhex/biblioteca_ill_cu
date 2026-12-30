@@ -1,44 +1,42 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import * as fs from 'fs';
-import * as path from 'path';
 import { randomUUID } from 'crypto';
 import { DictionarySourceEntity } from '../../infrastructure/persistence/typeorm/entities/dictionary-source.entity';
+import { SourcePhotoEntity } from '../../infrastructure/persistence/typeorm/entities/source-photo.entity';
 
 const ALLOWED_EXT = new Set(['jpg', 'jpeg', 'png', 'webp']);
 const MAX_SIZE = 5 * 1024 * 1024;
 
 export type PhotoKind = 'cover' | 'author';
 
+function contentTypeForExt(ext: string): string {
+  if (ext === 'jpg' || ext === 'jpeg') return 'image/jpeg';
+  if (ext === 'png') return 'image/png';
+  if (ext === 'webp') return 'image/webp';
+  return 'application/octet-stream';
+}
+
 @Injectable()
 export class SourcePhotoService {
-  private readonly photosDir: string;
-
   constructor(
     @InjectRepository(DictionarySourceEntity)
     private readonly sourcesRepo: Repository<DictionarySourceEntity>,
-  ) {
-    this.photosDir =
-      process.env.SOURCE_PHOTOS_DIR ||
-      path.resolve(process.cwd(), '..', 'static', 'source-photos');
+    @InjectRepository(SourcePhotoEntity)
+    private readonly photosRepo: Repository<SourcePhotoEntity>,
+  ) {}
+
+  async listBank(): Promise<string[]> {
+    const rows = await this.photosRepo.find({
+      order: { filename: 'ASC' },
+    });
+    return rows.map((r) => r.filename);
   }
 
-  private ensureDir() {
-    if (!fs.existsSync(this.photosDir)) {
-      fs.mkdirSync(this.photosDir, { recursive: true });
-    }
-  }
-
-  listBank(): string[] {
-    this.ensureDir();
-    return fs
-      .readdirSync(this.photosDir)
-      .filter((f) => {
-        const ext = f.split('.').pop()?.toLowerCase() ?? '';
-        return ALLOWED_EXT.has(ext);
-      })
-      .sort();
+  async getPhotoData(filename: string): Promise<{ data: Buffer; contentType: string } | null> {
+    const photo = await this.photosRepo.findOne({ where: { filename } });
+    if (!photo) return null;
+    return { data: photo.data, contentType: photo.contentType };
   }
 
   async uploadAndAssign(
@@ -58,9 +56,14 @@ export class SourcePhotoService {
         `Archivo demasiado grande (${(buffer.length / 1024 / 1024).toFixed(1)} MB). Máximo 5 MB`,
       );
     }
-    this.ensureDir();
     const filename = `${randomUUID()}.${ext}`;
-    fs.writeFileSync(path.join(this.photosDir, filename), buffer);
+    const photo = this.photosRepo.create({
+      filename,
+      contentType: contentTypeForExt(ext),
+      sizeBytes: buffer.length,
+      data: buffer,
+    });
+    await this.photosRepo.save(photo);
     await this.setField(sourceId, kind, filename);
     return { filename };
   }
@@ -73,7 +76,8 @@ export class SourcePhotoService {
     if (!filename || filename.includes('/') || filename.includes('..')) {
       throw new BadRequestException('Nombre de archivo inválido');
     }
-    if (!fs.existsSync(path.join(this.photosDir, filename))) {
+    const exists = await this.photosRepo.exists({ where: { filename } });
+    if (!exists) {
       throw new NotFoundException(`Archivo ${filename} no encontrado en el banco`);
     }
     await this.setField(sourceId, kind, filename);

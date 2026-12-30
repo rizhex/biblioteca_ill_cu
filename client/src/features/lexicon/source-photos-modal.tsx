@@ -128,7 +128,7 @@ export function SourcePhotosModal({ source, onClose }: Props) {
           <div className="flex flex-wrap items-start gap-4">
             <div className="flex h-40 w-32 items-center justify-center overflow-hidden rounded-md border border-border bg-muted">
               {current ? (
-                <img src={`/source-photos/${current}`} alt="Foto actual" className="h-full w-full object-cover" />
+                <img src={`/api/lexicon/source-photos/${current}/raw`} alt="Foto actual" className="h-full w-full object-cover" />
               ) : (
                 <ImageIcon size={32} className="text-muted-foreground" />
               )}
@@ -191,7 +191,7 @@ export function SourcePhotosModal({ source, onClose }: Props) {
                         title={`Asignar ${filename}`}
                       >
                         <img
-                          src={`/source-photos/${filename}`}
+                          src={`/api/lexicon/source-photos/${filename}/raw`}
                           alt={filename}
                           className="h-full w-full object-cover"
                         />
@@ -223,7 +223,7 @@ export function SourcePhotosModal({ source, onClose }: Props) {
 
       {lightbox && (
         <ImageLightbox
-          src={`/source-photos/${lightbox}`}
+          src={`/api/lexicon/source-photos/${lightbox}/raw`}
           onClose={() => setLightbox(null)}
         />
       )}
