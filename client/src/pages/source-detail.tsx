@@ -11,6 +11,7 @@ import { useAuthStore } from '@/stores/auth.store';
 import { toast } from 'sonner';
 import { apiBlob, triggerDownload } from '@/lib/api';
 import { CoverPhoto } from '@/features/lexicon/source-card';
+import { getPublishingCentury } from '@/features/lexicon/century-filter';
 import { SourceDetailsModal } from '@/features/lexicon/source-details-modal';
 import { SourcePhotosModal } from '@/features/lexicon/source-photos-modal';
 
@@ -88,6 +89,25 @@ export function SourceDetailPage() {
               </h1>
               {source.fullTitle && (
                 <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{source.fullTitle}</p>
+              )}
+              {(source.publishingDate || source.publishingPlace || source.dictEdition) && (
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                  {source.publishingDate && (
+                    <span className="inline-flex items-center rounded-md border border-primary/30 bg-primary/5 px-2 py-0.5 font-serif text-base font-semibold text-primary">
+                      {source.publishingDate}
+                      {(() => {
+                        const c = getPublishingCentury(source.publishingDate);
+                        return c ? <span className="ml-1.5 text-xs font-normal text-muted-foreground">s. {c}</span> : null;
+                      })()}
+                    </span>
+                  )}
+                  {source.publishingPlace && (
+                    <span className="text-muted-foreground">{source.publishingPlace}</span>
+                  )}
+                  {source.dictEdition && (
+                    <span className="text-muted-foreground">· {source.dictEdition}</span>
+                  )}
+                </div>
               )}
               <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
                 <span>{source.entryCount} entradas</span>

@@ -41,6 +41,7 @@ export class LexiconWriteService {
     if (!source) throw new NotFoundException(`Source ${sourceId} no encontrado`);
     if (dto.title !== undefined) source.title = dto.title;
     if (dto.fullTitle !== undefined) source.fullTitle = dto.fullTitle;
+    if (dto.authorName !== undefined) source.authorName = dto.authorName;
     if (dto.publisher !== undefined) source.publisher = dto.publisher;
     if (dto.publishingPlace !== undefined) source.publishingPlace = dto.publishingPlace;
     if (dto.publishingDate !== undefined) source.publishingDate = dto.publishingDate;

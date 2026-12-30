@@ -14,6 +14,7 @@ import type {
   TipoPregunta,
   TipoRespuesta,
   VisibilityResponse,
+  MapaDinamicoResponse,
 } from './types';
 
 // ---------- read ----------
@@ -89,6 +90,18 @@ export function getPagina(codigo: string): Promise<PaginaHtml | null> {
 
 export function getAtlasVisibility(): Promise<VisibilityResponse> {
   return api<VisibilityResponse>('/atlas/visibility');
+}
+
+export function getMapaDinamico(
+  preguntaId: string,
+  grupo?: string,
+  clase?: string,
+): Promise<MapaDinamicoResponse> {
+  const p = new URLSearchParams();
+  if (grupo) p.set('grupo', grupo);
+  if (clase) p.set('clase', clase);
+  const qs = p.toString();
+  return api<MapaDinamicoResponse>(`/atlas/mapa-dinamico/${preguntaId}${qs ? '?' + qs : ''}`);
 }
 
 // ---------- write ----------

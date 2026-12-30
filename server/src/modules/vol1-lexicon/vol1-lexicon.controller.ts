@@ -1,15 +1,34 @@
 import {
   Body, Controller, Delete, Get, Param, ParseIntPipe, ParseUUIDPipe,
-  Patch, Post, Query,
+  Patch, Post, Query, Res,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { Public } from '../auth/infrastructure/decorators/public.decorator';
 import { Roles } from '../auth/infrastructure/decorators/roles.decorator';
 import { UserRole } from '../auth/infrastructure/persistence/typeorm/entities/user.model';
 import { Vol1LexiconService } from './vol1-lexicon.service';
+import { Vol1PdfService } from './vol1-pdf.service';
 
 @Controller('vol1')
 export class Vol1LexiconController {
-  constructor(private readonly vol1: Vol1LexiconService) {}
+  constructor(
+    private readonly vol1: Vol1LexiconService,
+    private readonly pdf: Vol1PdfService,
+  ) {}
+
+  @Public() @Get('sources/:id/export.pdf')
+  async exportPdf(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Res() res: Response,
+  ): Promise<void> {
+    const result = await this.pdf.generate(id);
+    res.set({
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${result.filename}"`,
+      'Content-Length': String(result.buffer.length),
+    });
+    res.end(result.buffer);
+  }
 
   @Public() @Get('sources/:id/lemas')
   listLemas(

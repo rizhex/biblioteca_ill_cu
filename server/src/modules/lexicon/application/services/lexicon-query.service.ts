@@ -307,10 +307,29 @@ export class LexiconQueryService {
     };
   }
 
-  async search(q: string, limit = 20, includeUnpublished = false): Promise<SearchResultDto[]> {
+  async search(q: string, limit = 20, includeUnpublished = false, siglo?: string): Promise<SearchResultDto[]> {
     if (!q || !q.trim()) return [];
     const trimmed = q.trim();
     const publishedClause = includeUnpublished ? '' : 'AND ds.is_published = true';
+    const params: any[] = [trimmed, limit];
+    let sigloClause = '';
+    if (siglo) {
+      if (siglo === 'sin-fecha') {
+        sigloClause = "AND (ds.publishing_date IS NULL OR ds.publishing_date = '' OR NOT (ds.publishing_date ~ '^[0-9]{4}'))";
+      } else {
+        const ranges: Record<string, [number, number]> = {
+          xviii: [1701, 1800],
+          xix: [1801, 1900],
+          xx: [1901, 2000],
+          xxi: [2001, 2100],
+        };
+        const r = ranges[siglo];
+        if (r) {
+          params.push(r[0], r[1]);
+          sigloClause = `AND (ds.publishing_date ~ '^[0-9]{4}' AND substring(ds.publishing_date FROM 1 FOR 4)::int BETWEEN $${params.length - 1} AND $${params.length})`;
+        }
+      }
+    }
     const rows: any[] = await this.dataSource.query(
       `SELECT h.id AS "headwordId", h.entry_id AS "entryId",
               h.display_form AS "displayForm",
@@ -321,6 +340,7 @@ export class LexiconQueryService {
               ds.id AS "sourceId",
               ds.title AS "sourceTitle",
               ds.file_name AS "sourceFileName",
+              ds.publishing_date AS "sourcePublishingDate",
               (SELECT s.definition_text FROM senses s
                 WHERE s.entry_id = le.id
                 ORDER BY s.sense_number LIMIT 1) AS "definitionPreview"
@@ -329,9 +349,10 @@ export class LexiconQueryService {
          JOIN dictionary_sources ds ON ds.id = le.source_id
         WHERE (h.display_form % $1 OR h.display_form ILIKE '%' || $1 || '%')
           ${publishedClause}
+          ${sigloClause}
         ORDER BY similarity(h.display_form, $1) DESC, h.display_form ASC
         LIMIT $2`,
-      [trimmed, limit],
+      params,
     );
     return rows.map((r) => ({
       headwordId: r.headwordId,
@@ -343,8 +364,9 @@ export class LexiconQueryService {
       sourceId: r.sourceId,
       sourceTitle: r.sourceTitle,
       sourceFileName: r.sourceFileName,
+      sourcePublishingDate: r.sourcePublishingDate ?? null,
       definitionPreview: r.definitionPreview,
-    }));
+    })) as SearchResultDto[];
   }
 
   async autocomplete(

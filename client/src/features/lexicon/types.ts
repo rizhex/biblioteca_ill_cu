@@ -110,6 +110,7 @@ export interface SearchResult {
   sourceId: string;
   sourceTitle: string | null;
   sourceFileName: string | null;
+  sourcePublishingDate?: string | null;
   definitionPreview: string | null;
 }
 

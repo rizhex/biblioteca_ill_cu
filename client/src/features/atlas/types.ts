@@ -147,3 +147,27 @@ export interface LocalidadMapaItem {
   orden: number | null;
   informantes: number;
 }
+
+export interface MapaDinamicoLocalidad {
+  localidadId: string;
+  nombre: string | null;
+  lon: number;
+  lat: number;
+  orden: number | null;
+  count: number;
+}
+
+export interface MapaDinamicoVariante {
+  label: string;
+  color: string;
+  total: number;
+  localidades: MapaDinamicoLocalidad[];
+}
+
+export interface MapaDinamicoResponse {
+  preguntaId: string;
+  pregunta: string | null;
+  total: number;
+  variantes: MapaDinamicoVariante[];
+  otras: MapaDinamicoVariante | null;
+}

@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { Camera, ChevronLeft, ChevronRight, Info, Pencil, Plus, ScrollText } from 'lucide-react';
+import { Camera, ChevronLeft, ChevronRight, FileText, Info, Pencil, Plus, ScrollText } from 'lucide-react';
 import { Button } from '@/components/ui/primitives';
 import { useAuthStore } from '@/stores/auth.store';
+import { toast } from 'sonner';
+import { apiBlob, triggerDownload } from '@/lib/api';
 import { listVol1Lemas, type Vol1LemaList } from '@/features/vol1/api';
 import { Vol1MarksStyle } from '@/features/vol1/marks-css';
 import { CoverPhoto } from '@/features/lexicon/source-card';
+import { getPublishingCentury } from '@/features/lexicon/century-filter';
 import { SourceDetailsModal } from '@/features/lexicon/source-details-modal';
 import { SourcePhotosModal } from '@/features/lexicon/source-photos-modal';
 
@@ -21,6 +24,7 @@ export function Vol1SourceDetailView({ source }: { source: any }) {
 
   const [data, setData] = useState<Vol1LemaList | null>(null);
   const [loading, setLoading] = useState(true);
+  const [pdfLoading, setPdfLoading] = useState(false);
   const [showDetails, setShowDetails] = useState(false);
   const [showPhotos, setShowPhotos] = useState(false);
 
@@ -34,6 +38,18 @@ export function Vol1SourceDetailView({ source }: { source: any }) {
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [id, q, page]);
+
+  async function downloadPdf() {
+    setPdfLoading(true);
+    try {
+      const { blob, filename } = await apiBlob(`/vol1/sources/${id}/export.pdf`);
+      triggerDownload(blob, filename ?? `diccionario-${(id ?? 'export').slice(0, 8)}.pdf`);
+    } catch {
+      toast.error('No se pudo generar el PDF');
+    } finally {
+      setPdfLoading(false);
+    }
+  }
 
   function setPage(next: number) {
     const p = new URLSearchParams(params);
@@ -79,6 +95,25 @@ export function Vol1SourceDetailView({ source }: { source: any }) {
               {source.fullTitle && (
                 <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{source.fullTitle}</p>
               )}
+              {(source.publishingDate || source.publishingPlace || source.dictEdition) && (
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+                  {source.publishingDate && (
+                    <span className="inline-flex items-center rounded-md border border-primary/30 bg-primary/5 px-2 py-0.5 font-serif text-base font-semibold text-primary">
+                      {source.publishingDate}
+                      {(() => {
+                        const c = getPublishingCentury(source.publishingDate);
+                        return c ? <span className="ml-1.5 text-xs font-normal text-muted-foreground">s. {c}</span> : null;
+                      })()}
+                    </span>
+                  )}
+                  {source.publishingPlace && (
+                    <span className="text-muted-foreground">{source.publishingPlace}</span>
+                  )}
+                  {source.dictEdition && (
+                    <span className="text-muted-foreground">· {source.dictEdition}</span>
+                  )}
+                </div>
+              )}
               <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
                 <span>{data?.total ?? '…'} lema{(data?.total ?? 0) === 1 ? '' : 's'}</span>
                 {data?.definicionesTotal !== undefined && (
@@ -95,6 +130,9 @@ export function Vol1SourceDetailView({ source }: { source: any }) {
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" size="sm" onClick={() => setShowDetails(true)}>
               <Info size={14} /> Detalles
+            </Button>
+            <Button variant="outline" size="sm" onClick={downloadPdf} disabled={pdfLoading}>
+              <FileText size={14} /> {pdfLoading ? 'Generando…' : 'PDF'}
             </Button>
             {user?.role === 'admin' && (
               <Button variant="outline" size="sm" onClick={() => setShowPhotos(true)}>

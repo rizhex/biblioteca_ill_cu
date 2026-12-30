@@ -12,6 +12,10 @@ export class UpdateSourceDto {
 
   @ApiPropertyOptional()
   @IsOptional() @IsString()
+  authorName?: string | null;
+
+  @ApiPropertyOptional()
+  @IsOptional() @IsString()
   publisher?: string | null;
 
   @ApiPropertyOptional()

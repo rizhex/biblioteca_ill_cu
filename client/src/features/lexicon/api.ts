@@ -29,8 +29,11 @@ export const lexiconApi = {
 
   getEntry: (id: string) => api<EntryDetail>(`/lexicon/entries/${id}`),
 
-  search: (q: string, limit = 20) =>
-    api<SearchResult[]>(`/lexicon/search?q=${encodeURIComponent(q)}&limit=${limit}`),
+  search: (q: string, limit = 20, siglo?: string) => {
+    const p = new URLSearchParams({ q, limit: String(limit) });
+    if (siglo) p.set('siglo', siglo);
+    return api<SearchResult[]>(`/lexicon/search?${p.toString()}`);
+  },
 
   autocomplete: (q: string, limit = 8) =>
     api<Array<{ id: string; entryId: string; displayForm: string }>>(

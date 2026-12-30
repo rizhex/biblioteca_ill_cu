@@ -126,9 +126,10 @@ export class LexiconController {
   @ApiOperation({ summary: 'Búsqueda fuzzy sobre lemas' })
   search(
     @Query() q: SearchQueryDto,
+    @Query('siglo') siglo?: string,
     @CurrentUser() user?: JwtPayload,
   ): Promise<SearchResultDto[]> {
-    return this.queryService.search(q.q, q.limit ?? 20, !!user);
+    return this.queryService.search(q.q, q.limit ?? 20, !!user, siglo);
   }
 
   @Public() @Get('autocomplete')

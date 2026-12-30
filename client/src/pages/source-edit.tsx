@@ -16,6 +16,7 @@ export function SourceEditPage() {
   const [form, setForm] = useState({
     title: '',
     fullTitle: '',
+    authorName: '',
     publisher: '',
     publishingPlace: '',
     publishingDate: '',
@@ -29,6 +30,7 @@ export function SourceEditPage() {
       setForm({
         title: source.title ?? '',
         fullTitle: source.fullTitle ?? '',
+        authorName: source.authorName ?? '',
         publisher: source.publisher ?? '',
         publishingPlace: source.publishingPlace ?? '',
         publishingDate: source.publishingDate ?? '',
@@ -43,6 +45,7 @@ export function SourceEditPage() {
   if (!source) return <p className="text-sm text-destructive">Diccionario no encontrado.</p>;
 
   const canEdit = user && (user.role === 'admin' || source.assignedEditorId === user.id);
+  const isVol1 = source.volumeSlug === 'volumen-1';
   if (!canEdit) {
     return (
       <Card>
@@ -55,6 +58,7 @@ export function SourceEditPage() {
     update.mutate({
       title: form.title || null,
       fullTitle: form.fullTitle || null,
+      ...(isVol1 ? { authorName: form.authorName || null } : {}),
       publisher: form.publisher || null,
       publishingPlace: form.publishingPlace || null,
       publishingDate: form.publishingDate || null,
@@ -101,6 +105,15 @@ export function SourceEditPage() {
               onChange={(e) => setForm({ ...form, fullTitle: e.target.value })}
             />
           </Field>
+          {isVol1 && (
+            <Field label="Autor" className="md:col-span-2">
+              <Input
+                value={form.authorName}
+                onChange={(e) => setForm({ ...form, authorName: e.target.value })}
+                placeholder="Nombre del autor o autores"
+              />
+            </Field>
+          )}
           <Field label="Editor / Publisher">
             <Input value={form.publisher} onChange={(e) => setForm({ ...form, publisher: e.target.value })} />
           </Field>

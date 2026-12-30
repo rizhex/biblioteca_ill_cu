@@ -68,10 +68,10 @@ export function useEntry(id: string | undefined) {
   });
 }
 
-export function useSearch(q: string, limit = 20) {
+export function useSearch(q: string, limit = 20, siglo?: string) {
   return useQuery({
-    queryKey: ['lexicon', 'search', q, limit],
-    queryFn: () => lexiconApi.search(q, limit),
+    queryKey: ['lexicon', 'search', q, limit, siglo ?? null],
+    queryFn: () => lexiconApi.search(q, limit, siglo),
     enabled: q.trim().length >= 2,
     placeholderData: keepPreviousData,
   });

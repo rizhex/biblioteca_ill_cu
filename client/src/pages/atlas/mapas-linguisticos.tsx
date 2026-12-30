@@ -1,50 +1,31 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { MapaLinguisticoViewer } from './mapa-linguistico-viewer';
+import { MapaDinamicoViewer } from './mapa-dinamico-viewer';
 
 interface Pregunta { id: string; label: string; }
 interface Tema { id: string; value: string; label: string; preguntas: Pregunta[]; }
 interface Manifest { temas: Tema[]; }
 
-type TipoMapa = 'lex' | 'gll';
 type Clase = 'Rural' | 'Urbano';
 type Grupo = '' | '1' | '2' | '3';
 
 export function AtlasMapasLinguisticosPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const preguntaParam = searchParams.get('pregunta');
+
   const [manifest, setManifest] = useState<Manifest | null>(null);
   const [imagesMap, setImagesMap] = useState<Record<string, string>>({});
   const [temaId, setTemaId] = useState('');
   const [preguntaId, setPreguntaId] = useState('');
-  const [tipoMapa, setTipoMapa] = useState<TipoMapa>('gll');
-  const [prefixActual, setPrefixActual] = useState('gll0');
+  const [customPreguntaId, setCustomPreguntaId] = useState<string | null>(null);
   const [grupo, setGrupo] = useState<Grupo>('');
   const [clase, setClase] = useState<Clase>('Rural');
-  const [notFoundQuery, setNotFoundQuery] = useState<string | null>(null);
 
+  // Effect 1: fetch manifest + images (una sola vez)
   useEffect(() => {
     fetch('/atlas-map-old/manifest.json', { cache: 'no-store' })
       .then((r) => r.json())
-      .then((m: Manifest) => {
-        setManifest(m);
-        const qParam = searchParams.get('pregunta');
-        if (qParam) {
-          for (const t of m.temas) {
-            const found = t.preguntas.find((p) => p.id === qParam);
-            if (found) {
-              setTemaId(t.id);
-              setPreguntaId(found.id);
-              return;
-            }
-          }
-          setNotFoundQuery(qParam);
-        }
-        const t = m.temas.find((x) => x.preguntas.length > 0) ?? m.temas[0];
-        if (t) {
-          setTemaId(t.id);
-          if (t.preguntas[0]) setPreguntaId(t.preguntas[0].id);
-        }
-      })
+      .then((m: Manifest) => setManifest(m))
       .catch(() => setManifest(null));
 
     fetch('/atlas-map-old/manifest-images.json', { cache: 'no-store' })
@@ -52,6 +33,31 @@ export function AtlasMapasLinguisticosPage() {
       .then((m: Record<string, string>) => setImagesMap(m ?? {}))
       .catch(() => setImagesMap({}));
   }, []);
+
+  // Effect 2: sync state when manifest + URL param are ready (o cuando cambia la URL)
+  useEffect(() => {
+    if (!manifest) return;
+    if (preguntaParam) {
+      for (const t of manifest.temas) {
+        const found = t.preguntas.find((p) => p.id === preguntaParam);
+        if (found) {
+          setTemaId(t.id);
+          setPreguntaId(found.id);
+          setCustomPreguntaId(null);
+          return;
+        }
+      }
+      setCustomPreguntaId(preguntaParam);
+      setPreguntaId(preguntaParam);
+      return;
+    }
+    const t = manifest.temas.find((x) => x.preguntas.length > 0) ?? manifest.temas[0];
+    if (t) {
+      setTemaId(t.id);
+      if (t.preguntas[0]) setPreguntaId(t.preguntas[0].id);
+    }
+    setCustomPreguntaId(null);
+  }, [manifest, preguntaParam]);
 
   const syncUrlPregunta = (id: string) => {
     const next = new URLSearchParams(searchParams);
@@ -65,17 +71,20 @@ export function AtlasMapasLinguisticosPage() {
     const firstP = t?.preguntas[0]?.id ?? '';
     setTemaId(newTemaId);
     setPreguntaId(firstP);
+    setCustomPreguntaId(null);
     syncUrlPregunta(firstP);
   };
 
   const onChangePregunta = (newPreguntaId: string) => {
     setPreguntaId(newPreguntaId);
+    setCustomPreguntaId(null);
     syncUrlPregunta(newPreguntaId);
   };
 
-  const onTipoMapaChange = (t: TipoMapa) => {
-    setTipoMapa(t);
-    setPrefixActual(t === 'lex' ? 'lex' : 'gll0');
+  const backToTemas = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('pregunta');
+    setSearchParams(next, { replace: true });
   };
 
   const tema = useMemo(() => manifest?.temas.find((t) => t.id === temaId), [manifest, temaId]);
@@ -85,19 +94,24 @@ export function AtlasMapasLinguisticosPage() {
   );
   const questionImage = preguntaId ? imagesMap[preguntaId] ?? null : null;
 
+  const isCustomMode = customPreguntaId !== null;
+
   return (
     <div className="space-y-6 animate-fade-in">
       <div>
         <Link to="/atlas" className="text-sm text-muted-foreground hover:text-foreground">← Atlas</Link>
         <h1 className="mt-2 font-serif text-3xl font-semibold tracking-tight">Mapas lingüísticos</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Mapas originales del ALCu. La leyenda de respuestas es clickeable: filtra por variante.
+          Mapas dinámicos del ALCu. La leyenda es clickeable: filtrá por variante.
         </p>
       </div>
 
-      {notFoundQuery && (
-        <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-          La pregunta <strong>#{notFoundQuery}</strong> no tiene mapa lingüístico disponible.
+      {isCustomMode && (
+        <div className="rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-900">
+          Mostrando la pregunta <strong>#{customPreguntaId}</strong> (fuera de los 6 temas publicados).
+          <button type="button" onClick={backToTemas} className="ml-2 underline">
+            volver a los temas
+          </button>
         </div>
       )}
 
@@ -105,9 +119,15 @@ export function AtlasMapasLinguisticosPage() {
         <p className="text-sm text-muted-foreground">Cargando manifest…</p>
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Field label="Tema">
-              <select value={temaId} onChange={(e) => onChangeTema(e.target.value)} className={selectCls}>
+              <select
+                value={temaId}
+                onChange={(e) => onChangeTema(e.target.value)}
+                disabled={isCustomMode}
+                className={selectCls}
+              >
+                {isCustomMode && <option value="">— pregunta individual —</option>}
                 {manifest.temas.map((t) => (
                   <option key={t.id} value={t.id} disabled={t.preguntas.length === 0}>
                     {t.label} ({t.preguntas.length})
@@ -116,22 +136,21 @@ export function AtlasMapasLinguisticosPage() {
               </select>
             </Field>
             <Field label="Pregunta">
-              <select value={preguntaId} onChange={(e) => onChangePregunta(e.target.value)} className={selectCls}>
-                {(tema?.preguntas ?? []).map((p) => (
-                  <option key={p.id} value={p.id}>{p.id}. {p.label}</option>
-                ))}
+              <select
+                value={preguntaId}
+                onChange={(e) => onChangePregunta(e.target.value)}
+                disabled={isCustomMode}
+                className={selectCls}
+              >
+                {isCustomMode ? (
+                  <option value={customPreguntaId ?? ''}>#{customPreguntaId}</option>
+                ) : (
+                  (tema?.preguntas ?? []).map((p) => (
+                    <option key={p.id} value={p.id}>{p.id}. {p.label}</option>
+                  ))
+                )}
               </select>
             </Field>
-            <ToggleField label="Tipo de mapa">
-              <TogglePair
-                value={tipoMapa}
-                onChange={onTipoMapaChange}
-                options={[
-                  { value: 'gll', label: 'Lingüístico' },
-                  { value: 'lex', label: 'Sociolingüístico' },
-                ]}
-              />
-            </ToggleField>
             <Field label="Grupo etario">
               <select value={grupo} onChange={(e) => setGrupo(e.target.value as Grupo)} className={selectCls}>
                 <option value="">Todos</option>
@@ -164,24 +183,19 @@ export function AtlasMapasLinguisticosPage() {
                   Imagen de la pregunta
                 </div>
                 <div className="mt-1 font-serif text-lg font-semibold">
-                  {preguntaActual?.label ?? `Pregunta ${preguntaId}`}
+                  {preguntaActual?.label ?? `Pregunta #${preguntaId}`}
                 </div>
-                <div className="mt-1 text-xs text-muted-foreground">
-                  {tema?.label}
-                </div>
+                {tema && <div className="mt-1 text-xs text-muted-foreground">{tema.label}</div>}
               </div>
             </div>
           )}
 
           <div className="overflow-hidden rounded-xl border border-border bg-card">
-            {temaId && preguntaId ? (
-              <MapaLinguisticoViewer
-                temaId={temaId}
+            {preguntaId ? (
+              <MapaDinamicoViewer
                 preguntaId={preguntaId}
-                prefix={prefixActual}
                 grupo={grupo}
                 clase={clase}
-                onPrefixChange={setPrefixActual}
               />
             ) : (
               <p className="p-8 text-center text-sm text-muted-foreground">
@@ -196,7 +210,7 @@ export function AtlasMapasLinguisticosPage() {
 }
 
 const selectCls =
-  'h-9 w-full rounded-md border border-border bg-card px-2 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20';
+  'h-9 w-full rounded-md border border-border bg-card px-2 text-sm outline-none focus:border-ring focus:ring-2 focus:ring-ring/20 disabled:opacity-50';
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
