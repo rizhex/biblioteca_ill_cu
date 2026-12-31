@@ -32,7 +32,7 @@ export function LibrarySidebar() {
         ))}
       </nav>
 
-      {user?.role === 'admin' && (
+      {(user?.role === 'admin' || user?.role === 'super_admin') && (
         <>
           <div className="mt-6 mb-3 px-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
             Administración

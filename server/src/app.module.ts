@@ -10,6 +10,7 @@ import { LexiconModule } from './modules/lexicon/lexicon.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { JwtAuthGuard } from './modules/auth/infrastructure/guards/jwt-auth.guard';
 import { RolesGuard } from './modules/auth/infrastructure/guards/roles.guard';
+import { ProjectGuard } from './modules/auth/infrastructure/guards/project.guard';
 
 @Module({
   imports: [
@@ -45,6 +46,7 @@ import { RolesGuard } from './modules/auth/infrastructure/guards/roles.guard';
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_GUARD, useClass: ProjectGuard },
   ],
 })
 export class AppModule {}

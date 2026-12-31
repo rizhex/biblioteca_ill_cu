@@ -18,8 +18,10 @@ import {
 import { Public } from '../auth/infrastructure/decorators/public.decorator';
 import { CurrentUser } from '../auth/infrastructure/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/infrastructure/jwt/jwt-payload.interface';
+import { Project } from '../auth/infrastructure/decorators/project.decorator';
 
 @ApiTags('lexicon (public)')
+@Project('tesoro-digecu')
 @Controller('lexicon')
 export class LexiconController {
   constructor(private readonly queryService: LexiconQueryService,

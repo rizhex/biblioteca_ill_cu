@@ -19,10 +19,12 @@ import { CurrentUser } from '../auth/infrastructure/decorators/current-user.deco
 import type { JwtPayload } from '../auth/infrastructure/jwt/jwt-payload.interface';
 import { Res } from '@nestjs/common';
 import type { Response } from 'express';
+import { Project } from '../auth/infrastructure/decorators/project.decorator';
 
 @ApiTags('lexicon (editor)')
 @ApiBearerAuth()
 @UseGuards(AssignedToGuard)
+@Project('tesoro-digecu')
 @Controller('lexicon')
 export class LexiconEditorController {
   constructor(

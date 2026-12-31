@@ -3,7 +3,9 @@ import { Public } from '../auth/infrastructure/decorators/public.decorator';
 import { Roles } from '../auth/infrastructure/decorators/roles.decorator';
 import { UserRole } from '../auth/infrastructure/persistence/typeorm/entities/user.model';
 import { DigecuService } from './digecu.service';
+import { Project } from '../auth/infrastructure/decorators/project.decorator';
 
+@Project('tesoro-digecu')
 @Controller('digecu')
 export class DigecuController {
   constructor(private readonly digecu: DigecuService) {}

@@ -13,7 +13,9 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 
 export function AtlasSidebar() {
   const user = useAuthStore((s) => s.user);
-  const canAdmin = user?.role === 'admin';
+  const canAdmin =
+    user?.role === 'super_admin' ||
+    (user?.role === 'admin' && user?.project === 'atlas');
 
   return (
     <aside className="w-56 shrink-0 border-r border-border p-3">

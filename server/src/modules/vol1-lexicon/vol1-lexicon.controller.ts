@@ -8,7 +8,9 @@ import { Roles } from '../auth/infrastructure/decorators/roles.decorator';
 import { UserRole } from '../auth/infrastructure/persistence/typeorm/entities/user.model';
 import { Vol1LexiconService } from './vol1-lexicon.service';
 import { Vol1PdfService } from './vol1-pdf.service';
+import { Project } from '../auth/infrastructure/decorators/project.decorator';
 
+@Project('tesoro-digecu')
 @Controller('vol1')
 export class Vol1LexiconController {
   constructor(

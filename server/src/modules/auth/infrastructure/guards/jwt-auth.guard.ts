@@ -7,9 +7,12 @@ import { JwtService } from '@nestjs/jwt';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { JwtPayload } from '../jwt/jwt-payload.interface';
 import { UsersService } from '../../application/services/users.service';
+import { UserRole } from '../persistence/typeorm/entities/user.model';
 
 interface ActiveCacheEntry {
   isActive: boolean;
+  role: UserRole;
+  project: string | null;
   expiresAt: number;
 }
 
@@ -43,8 +46,8 @@ export class JwtAuthGuard implements CanActivate {
         if (token) {
           try {
             const payload = await this.jwtService.verifyAsync<JwtPayload>(token);
-            const isActive = await this.isUserActive(payload.sub);
-            if (isActive) req.user = payload;
+            const fresh = await this.getUserFresh(payload.sub);
+            if (fresh?.isActive) req.user = { ...payload, role: fresh.role, project: fresh.project };
           } catch {
             // Token inválido o expirado → ignorar, tratar como guest
           }
@@ -63,8 +66,8 @@ export class JwtAuthGuard implements CanActivate {
           if (token) {
             try {
               const payload = await this.jwtService.verifyAsync<JwtPayload>(token);
-              const isActive = await this.isUserActive(payload.sub);
-              if (isActive) req.user = payload;
+              const fresh = await this.getUserFresh(payload.sub);
+              if (fresh?.isActive) req.user = { ...payload, role: fresh.role, project: fresh.project };
             } catch { /* token invalido -> guest */ }
           }
         }
@@ -80,8 +83,8 @@ export class JwtAuthGuard implements CanActivate {
           if (token) {
             try {
               const payload = await this.jwtService.verifyAsync<JwtPayload>(token);
-              const isActive = await this.isUserActive(payload.sub);
-              if (isActive) req.user = payload;
+              const fresh = await this.getUserFresh(payload.sub);
+              if (fresh?.isActive) req.user = { ...payload, role: fresh.role, project: fresh.project };
             } catch { /* token invalido -> guest */ }
           }
         }
@@ -103,10 +106,10 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Token inválido o expirado');
     }
 
-    const isActive = await this.isUserActive(payload.sub);
-    if (!isActive) throw new UnauthorizedException('Usuario desactivado');
+    const fresh = await this.getUserFresh(payload.sub);
+    if (!fresh?.isActive) throw new UnauthorizedException('Usuario desactivado');
 
-    req.user = payload;
+    req.user = { ...payload, role: fresh.role, project: fresh.project };
     return true;
   }
 
@@ -148,13 +151,19 @@ export class JwtAuthGuard implements CanActivate {
     }
   }
 
-  private async isUserActive(userId: string): Promise<boolean> {
+  private async getUserFresh(userId: string): Promise<ActiveCacheEntry | null> {
     const now = Date.now();
     const cached = this.activeCache.get(userId);
-    if (cached && cached.expiresAt > now) return cached.isActive;
+    if (cached && cached.expiresAt > now) return cached;
     const user = await this.users.findById(userId);
-    const isActive = !!user?.isActive;
-    this.activeCache.set(userId, { isActive, expiresAt: now + ACTIVE_CACHE_TTL_MS });
-    return isActive;
+    if (!user) return null;
+    const entry: ActiveCacheEntry = {
+      isActive: !!user.isActive,
+      role: user.role,
+      project: user.project ?? null,
+      expiresAt: now + ACTIVE_CACHE_TTL_MS,
+    };
+    this.activeCache.set(userId, entry);
+    return entry;
   }
 }

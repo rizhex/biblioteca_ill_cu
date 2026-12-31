@@ -11,4 +11,5 @@ export default new DataSource({
   entities: ['src/**/*.entity.ts'],
   migrations: ['src/database/migrations/*.ts'],
   migrationsTableName: 'typeorm_migrations',
+  migrationsTransactionMode: 'each',
 });

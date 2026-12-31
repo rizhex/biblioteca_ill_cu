@@ -7,6 +7,7 @@ import { AuthService } from './application/services/auth.service';
 import { UsersService } from './application/services/users.service';
 import { LoginDto } from './application/dto/login.dto';
 import { CreateUserDto } from './application/dto/create-user.dto';
+import { UpdateUserDto } from './application/dto/update-user.dto';
 import { ChangePasswordDto } from './application/dto/change-password.dto';
 import { UserResponseDto } from './application/dto/user-response.dto';
 import { AuthResponseDto } from './application/dto/auth-response.dto';
@@ -36,7 +37,7 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Datos del usuario autenticado' })
   me(@CurrentUser() user: JwtPayload) {
-    return { id: user.sub, email: user.email, role: user.role };
+    return { id: user.sub, email: user.email, role: user.role, project: user.project ?? null };
   }
 
   @Patch('me/password')
@@ -50,27 +51,44 @@ export class AuthController {
     return { changed: true };
   }
 
-  @Roles(UserRole.Admin)
+  @Roles(UserRole.Admin, UserRole.SuperAdmin)
   @Get('users')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Listar usuarios (admin)' })
-  listUsers(): Promise<UserResponseDto[]> {
-    return this.users.list();
+  @ApiOperation({ summary: 'Listar usuarios (super_admin: todos, admin: su proyecto)' })
+  listUsers(@CurrentUser() currentUser: JwtPayload): Promise<UserResponseDto[]> {
+    return this.users.list(currentUser);
   }
 
-  @Roles(UserRole.Admin)
+  @Roles(UserRole.Admin, UserRole.SuperAdmin)
   @Post('users')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Crear usuario (admin)' })
-  createUser(@Body() dto: CreateUserDto): Promise<UserResponseDto> {
-    return this.users.create(dto);
+  @ApiOperation({ summary: 'Crear usuario (scoped por proyecto)' })
+  createUser(
+    @CurrentUser() currentUser: JwtPayload,
+    @Body() dto: CreateUserDto,
+  ): Promise<UserResponseDto> {
+    return this.users.create(currentUser, dto);
   }
 
-  @Roles(UserRole.Admin)
+  @Roles(UserRole.Admin, UserRole.SuperAdmin)
   @Patch('users/:id/toggle-active')
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Activar/desactivar usuario (admin)' })
-  toggleActive(@Param('id', ParseUUIDPipe) id: string): Promise<UserResponseDto> {
-    return this.users.toggleActive(id);
+  @ApiOperation({ summary: 'Activar/desactivar usuario (scoped por proyecto)' })
+  toggleActive(
+    @CurrentUser() currentUser: JwtPayload,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<UserResponseDto> {
+    return this.users.toggleActive(currentUser, id);
+  }
+
+  @Roles(UserRole.SuperAdmin)
+  @Patch('users/:id')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Cambiar rol/proyecto de un usuario (solo super_admin)' })
+  updateUser(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateUserDto,
+  ): Promise<UserResponseDto> {
+    return this.users.update(id, dto);
   }
 }

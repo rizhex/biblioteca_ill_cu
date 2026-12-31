@@ -9,18 +9,25 @@ interface NavItem {
   icon: typeof Home;
   end?: boolean;
   roles?: string[];
+  project?: string;
 }
 
 const items: NavItem[] = [
   { to: '/tesoro', label: 'Inicio', icon: Home, end: true },
   { to: '/tesoro/sources', label: 'Diccionarios', icon: LibraryBig },
-  { to: '/tesoro/my-dictionaries', label: 'Mis diccionarios', icon: BookMarked, roles: ['editor', 'admin'] },
-  { to: '/tesoro/admin', label: 'Administración', icon: ShieldCheck, roles: ['admin'] },
+  { to: '/tesoro/my-dictionaries', label: 'Mis diccionarios', icon: BookMarked, roles: ['editor', 'admin', 'super_admin'] },
+  { to: '/tesoro/admin', label: 'Administración', icon: ShieldCheck, roles: ['admin', 'super_admin'], project: 'tesoro-digecu' },
 ];
 
 export function TesoroSidebar() {
   const user = useAuthStore((s) => s.user);
-  const visible = items.filter((it) => !it.roles || (user && it.roles.includes(user.role)));
+  const visible = items.filter((it) => {
+    if (!it.roles) return true;
+    if (!user) return false;
+    if (!it.roles.includes(user.role)) return false;
+    if (it.project && user.role !== 'super_admin' && user.project !== it.project) return false;
+    return true;
+  });
 
   return (
     <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-border bg-muted/40 p-4">

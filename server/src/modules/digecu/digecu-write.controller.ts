@@ -4,7 +4,9 @@ import {
 import { Roles } from '../auth/infrastructure/decorators/roles.decorator';
 import { UserRole } from '../auth/infrastructure/persistence/typeorm/entities/user.model';
 import { DigecuWriteService } from './digecu-write.service';
+import { Project } from '../auth/infrastructure/decorators/project.decorator';
 
+@Project('tesoro-digecu')
 @Controller('digecu')
 export class DigecuWriteController {
   constructor(private readonly w: DigecuWriteService) {}

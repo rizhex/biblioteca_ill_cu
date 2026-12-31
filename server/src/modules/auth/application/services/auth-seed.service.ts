@@ -30,7 +30,7 @@ export class AuthSeedService implements OnApplicationBootstrap {
     }
     const passwordHash = await bcrypt.hash(password, 12);
     await this.repo.save(
-      this.repo.create({ email, passwordHash, role: UserRole.Admin, isActive: true }),
+      this.repo.create({ email, passwordHash, role: UserRole.SuperAdmin, isActive: true }),
     );
     this.logger.warn(`Admin sembrado: ${email}. CAMBIA LA CONTRASEÑA en producción.`);
   }

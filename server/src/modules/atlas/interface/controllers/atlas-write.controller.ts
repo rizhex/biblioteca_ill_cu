@@ -28,8 +28,10 @@ import type { TipoRespuesta } from '../../application/dtos';
 // ⚠️ AJUSTAR: import del decorador @Roles según el módulo de auth del proyecto
 import { Roles } from '../../../auth/infrastructure/decorators/roles.decorator';
 import { UserRole } from '../../../auth/infrastructure/persistence/typeorm/entities/user.model';
+import { Project } from '../../../auth/infrastructure/decorators/project.decorator';
 
 @ApiTags('atlas')
+@Project('atlas')
 @Controller('atlas')
 export class AtlasWriteController {
   constructor(private readonly write: AtlasWriteService) {}

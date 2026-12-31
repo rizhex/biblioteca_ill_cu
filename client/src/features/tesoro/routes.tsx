@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router-dom';
-import { AdminRoute, ProtectedRoute } from '@/components/route-guards';
+import { ProjectAdminRoute, ProtectedRoute } from '@/components/route-guards';
 import { LegacyRedirect } from '@/components/legacy-redirect';
 
 function lazyPage<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
@@ -38,7 +38,7 @@ export const tesoroRoute: RouteObject = {
     },
 
     {
-      element: <AdminRoute />,
+      element: <ProjectAdminRoute project="tesoro-digecu" />,
       children: [
         { path: 'admin', ...lazyPage(() => import('@/pages/admin'), 'TesoroAdminPage') },
       ],

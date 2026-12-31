@@ -9,17 +9,24 @@ interface NavItem {
   icon: typeof Home;
   end?: boolean;
   roles?: string[];
+  project?: string;
 }
 
 const items: NavItem[] = [
   { to: '/digecu/inicio', label: 'Inicio', icon: Home, end: true },
   { to: '/digecu', label: 'Buscar lemas', icon: Search, end: true },
-  { to: '/digecu/admin', label: 'Administración', icon: ShieldCheck, roles: ['admin'] },
+  { to: '/digecu/admin', label: 'Administración', icon: ShieldCheck, roles: ['admin', 'super_admin'], project: 'tesoro-digecu' },
 ];
 
 export function DigecuSidebar() {
   const user = useAuthStore((s) => s.user);
-  const visible = items.filter((it) => !it.roles || (user && it.roles.includes(user.role)));
+  const visible = items.filter((it) => {
+    if (!it.roles) return true;
+    if (!user) return false;
+    if (!it.roles.includes(user.role)) return false;
+    if (it.project && user.role !== 'super_admin' && user.project !== it.project) return false;
+    return true;
+  });
 
   return (
     <aside className="hidden lg:flex w-64 shrink-0 flex-col border-r border-border bg-muted/40 p-4">

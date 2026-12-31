@@ -11,6 +11,7 @@ import { VolumeService } from './application/services/volume.service';
 import { SourcePhotoService, PhotoKind } from './application/services/source-photo.service';
 import { Roles } from '../auth/infrastructure/decorators/roles.decorator';
 import { UserRole } from '../auth/infrastructure/persistence/typeorm/entities/user.model';
+import { Project } from '../auth/infrastructure/decorators/project.decorator';
 
 interface UploadedXmlFile {
   fieldname: string; originalname: string; mimetype: string; size: number; buffer: Buffer;
@@ -19,6 +20,7 @@ interface UploadedXmlFile {
 @ApiTags('lexicon (admin)')
 @ApiBearerAuth()
 @Roles(UserRole.Admin)
+@Project('tesoro-digecu')
 @Controller('lexicon')
 export class LexiconAdminController {
   constructor(

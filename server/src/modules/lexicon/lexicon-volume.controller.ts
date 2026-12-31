@@ -5,8 +5,10 @@ import { LexiconQueryService } from './application/services/lexicon-query.servic
 import { Public } from '../auth/infrastructure/decorators/public.decorator';
 import { CurrentUser } from '../auth/infrastructure/decorators/current-user.decorator';
 import type { JwtPayload } from '../auth/infrastructure/jwt/jwt-payload.interface';
+import { Project } from '../auth/infrastructure/decorators/project.decorator';
 
 @ApiTags('lexicon (volumes, public)')
+@Project('tesoro-digecu')
 @Controller('lexicon/volumes')
 export class LexiconVolumeController {
   constructor(

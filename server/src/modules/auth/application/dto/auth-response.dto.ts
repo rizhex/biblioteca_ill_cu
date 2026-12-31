@@ -2,5 +2,5 @@ import { UserRole } from '../../infrastructure/persistence/typeorm/entities/user
 
 export interface AuthResponseDto {
   accessToken: string;
-  user: { id: string; email: string; role: UserRole };
+  user: { id: string; email: string; role: UserRole; project: string | null };
 }

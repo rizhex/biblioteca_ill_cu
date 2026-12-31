@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router-dom';
-import { AdminRoute } from '@/components/route-guards';
+import { ProjectAdminRoute } from '@/components/route-guards';
 import { AtlasRoute } from './route-guard';
 
 function lazyPage<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
@@ -30,7 +30,7 @@ export const atlasRoute: RouteObject = {
           ...lazyPage(() => import('@/pages/atlas/pagina'), 'AtlasPaginaPage'),
         },
         {
-          element: <AdminRoute />,
+          element: <ProjectAdminRoute project="atlas" />,
           children: [
             { path: 'informantes', ...lazyPage(() => import('@/pages/atlas/informantes'), 'AtlasSearchPage') },
             {

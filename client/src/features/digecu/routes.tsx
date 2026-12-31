@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router-dom';
-import { AdminRoute } from '@/components/route-guards';
+import { ProjectAdminRoute } from '@/components/route-guards';
 import { DigecuRoute } from './route-guard';
 
 function lazyPage<K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) {
@@ -21,7 +21,7 @@ export const digecuRoute: RouteObject = {
         { path: ':id', ...lazyPage(() => import('@/pages/digecu-lema'), 'DigecuLemaPage') },
         { path: 'new', ...lazyPage(() => import('@/pages/digecu-lema'), 'DigecuLemaPage') },
         {
-          element: <AdminRoute />,
+          element: <ProjectAdminRoute project="tesoro-digecu" />,
           children: [
             { path: 'admin', ...lazyPage(() => import('@/pages/admin'), 'DigecuAdminPage') },
           ],

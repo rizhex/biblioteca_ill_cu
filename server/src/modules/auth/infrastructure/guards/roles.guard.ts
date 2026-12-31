@@ -19,6 +19,8 @@ export class RolesGuard implements CanActivate {
 
     const user: JwtPayload | undefined = context.switchToHttp().getRequest().user;
     if (!user) throw new ForbiddenException('No autenticado');
+    // SuperAdmin siempre pasa (equivalente a "todos los roles")
+    if (user.role === UserRole.SuperAdmin) return true;
     if (!required.includes(user.role)) {
       throw new ForbiddenException(`Requiere rol: ${required.join(', ')}`);
     }

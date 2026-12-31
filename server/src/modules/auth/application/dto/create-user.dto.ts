@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsEnum, IsString, MinLength } from 'class-validator';
+import { IsEmail, IsEnum, IsOptional, IsString, MinLength } from 'class-validator';
 import { UserRole } from '../../infrastructure/persistence/typeorm/entities/user.model';
 
 export class CreateUserDto {
@@ -15,4 +15,9 @@ export class CreateUserDto {
   @ApiProperty({ enum: UserRole, example: UserRole.Editor })
   @IsEnum(UserRole)
   role!: UserRole;
+
+  @ApiProperty({ required: false, example: 'tesoro-digecu', description: 'Proyecto del usuario (null si super_admin)' })
+  @IsOptional()
+  @IsString()
+  project?: string | null;
 }
